@@ -1,0 +1,2120 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HydroSense — Sistem Deteksi Dehidrasi</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --bg: #F0F4F8;
+  --surface: #FFFFFF;
+  --surface2: #F8FAFC;
+  --border: #E2E8F0;
+  --border2: #CBD5E1;
+  --text: #0F172A;
+  --text2: #475569;
+  --text3: #94A3B8;
+
+  --blue: #0057B8;
+  --blue-l: #EFF6FF;
+  --blue-d: #003E8A;
+  --blue-m: #1D6FD8;
+
+  --teal: #0891B2;
+  --teal-l: #ECFEFF;
+
+  --green: #059669;
+  --green-l: #ECFDF5;
+  --green-d: #047857;
+
+  --amber: #D97706;
+  --amber-l: #FFFBEB;
+
+  --orange: #EA580C;
+  --orange-l: #FFF7ED;
+
+  --red: #DC2626;
+  --red-l: #FEF2F2;
+  --red-d: #B91C1C;
+
+  --purple: #7C3AED;
+  --purple-l: #F5F3FF;
+
+  --r: 14px;
+  --r-sm: 8px;
+  --r-xs: 6px;
+
+  --sh: 0 1px 3px rgba(0,0,0,.06), 0 6px 18px rgba(0,0,0,.05);
+  --sh-lg: 0 8px 40px rgba(0,0,0,.10);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Sora', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13.5px;
+  line-height: 1.65;
+  min-height: 100vh;
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 10px; }
+
+/* ══════════════════════════════════════════
+   LOGIN PAGE
+══════════════════════════════════════════ */
+#loginPage {
+  min-height: 100vh;
+  display: flex;
+  background: linear-gradient(135deg, #EFF6FF 0%, #F0F4F8 50%, #ECFDF5 100%);
+  position: relative;
+  overflow: hidden;
+}
+#loginPage::before {
+  content: '';
+  position: absolute;
+  width: 600px; height: 600px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(0,87,184,.07), transparent 65%);
+  top: -200px; left: -100px;
+}
+#loginPage::after {
+  content: '';
+  position: absolute;
+  width: 400px; height: 400px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(5,150,105,.06), transparent 65%);
+  bottom: -100px; right: -50px;
+}
+
+.login-split {
+  display: flex;
+  width: 100%;
+  position: relative;
+  z-index: 1;
+}
+.login-left {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+}
+.login-right {
+  width: 480px;
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 44px;
+  border-left: 1px solid var(--border);
+  box-shadow: -4px 0 40px rgba(0,0,0,.06);
+}
+.login-hero { max-width: 420px; }
+.login-hero .brand {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 36px;
+}
+.brand-icon {
+  width: 46px; height: 46px;
+  background: var(--blue);
+  border-radius: 13px;
+  display: flex; align-items: center; justify-content: center;
+}
+.brand-icon svg { width: 24px; height: 24px; fill: none; stroke: white; stroke-width: 2; }
+.brand-name { font-size: 22px; font-weight: 700; }
+.brand-name em { color: var(--blue); font-style: normal; }
+.login-hero h1 { font-size: 32px; font-weight: 700; line-height: 1.25; margin-bottom: 14px; }
+.login-hero h1 span { color: var(--blue); }
+.login-hero p { color: var(--text2); font-size: 13px; line-height: 1.7; margin-bottom: 28px; }
+.feature-list { display: flex; flex-direction: column; gap: 10px; }
+.feat {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-sm); padding: 10px 14px;
+  font-size: 12px; font-weight: 500; color: var(--text2);
+}
+.feat-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+/* Login card */
+.lcard { width: 100%; max-width: 380px; }
+.lcard .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; }
+.lcard h2 { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+.lcard > p { color: var(--text3); font-size: 12px; margin-bottom: 24px; }
+
+.tabs {
+  display: flex; gap: 0;
+  border: 1.5px solid var(--border); border-radius: var(--r-sm);
+  overflow: hidden; margin-bottom: 24px;
+}
+.tab {
+  flex: 1; padding: 10px; text-align: center;
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+  background: var(--surface2); color: var(--text3);
+  transition: all .2s; border: none; font-family: inherit;
+}
+.tab.active { background: var(--blue); color: white; }
+
+.fg { margin-bottom: 14px; }
+.fg label { display: block; font-size: 11.5px; font-weight: 600; color: var(--text2); margin-bottom: 5px; }
+.fg input, .fg select {
+  width: 100%; padding: 10px 13px;
+  border: 1.5px solid var(--border); border-radius: var(--r-sm);
+  font-size: 13px; font-family: inherit; color: var(--text);
+  background: var(--surface2); outline: none;
+  transition: border .2s, box-shadow .2s, background .2s;
+}
+.fg input:focus, .fg select:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(0,87,184,.09);
+  background: white;
+}
+.fg-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fg-row .fg { margin-bottom: 0; }
+
+.input-hint { font-size: 10.5px; color: var(--text3); margin-top: 4px; }
+
+.btn-primary {
+  width: 100%; padding: 12px;
+  background: var(--blue); color: white;
+  border: none; border-radius: var(--r-sm);
+  font-size: 13.5px; font-weight: 600; font-family: inherit;
+  cursor: pointer; transition: all .2s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-primary:hover { background: var(--blue-d); transform: translateY(-1px); box-shadow: 0 4px 14px rgba(0,87,184,.25); }
+.btn-primary:active { transform: translateY(0); }
+.btn-primary svg { width: 15px; height: 15px; stroke: white; stroke-width: 2.5; fill: none; }
+
+.divider { display: flex; align-items: center; gap: 10px; margin: 14px 0; }
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.divider span { font-size: 10.5px; color: var(--text3); }
+
+.demo-hint {
+  background: var(--blue-l); border: 1px solid #BFDBFE;
+  border-radius: var(--r-sm); padding: 10px 13px;
+  font-size: 11px; color: var(--blue-d); line-height: 1.6;
+}
+.demo-hint strong { font-weight: 600; }
+
+.err-msg {
+  background: var(--red-l); border: 1px solid #FCA5A5;
+  border-radius: var(--r-sm); padding: 9px 12px;
+  font-size: 11.5px; color: var(--red); margin-bottom: 12px;
+  display: none; align-items: center; gap: 7px;
+}
+.err-msg.show { display: flex; }
+.err-msg svg { width: 14px; height: 14px; stroke: var(--red); stroke-width: 2; fill: none; flex-shrink: 0; }
+
+.ok-msg {
+  background: var(--green-l); border: 1px solid #A7F3D0;
+  border-radius: var(--r-sm); padding: 9px 12px;
+  font-size: 11.5px; color: var(--green); margin-bottom: 12px;
+  display: none; align-items: center; gap: 7px;
+}
+.ok-msg.show { display: flex; }
+.ok-msg svg { width: 14px; height: 14px; stroke: var(--green); stroke-width: 2; fill: none; flex-shrink: 0; }
+
+/* ══════════════════════════════════════════
+   APP LAYOUT
+══════════════════════════════════════════ */
+#appPage { display: none; min-height: 100vh; }
+
+.sidebar {
+  position: fixed; left: 0; top: 0; bottom: 0;
+  width: 236px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  z-index: 100;
+  padding: 20px 0;
+}
+.s-brand {
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 18px 18px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 14px;
+}
+.s-brand-icon {
+  width: 34px; height: 34px;
+  background: var(--blue); border-radius: 9px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.s-brand-icon svg { width: 17px; height: 17px; fill: none; stroke: white; stroke-width: 2; }
+.s-brand-name { font-size: 16px; font-weight: 700; }
+.s-brand-name em { color: var(--blue); font-style: normal; }
+
+.s-section { padding: 0 10px; margin-bottom: 8px; }
+.s-label {
+  font-size: 10px; font-weight: 700;
+  color: var(--text3); letter-spacing: .08em;
+  text-transform: uppercase; padding: 0 9px; margin-bottom: 4px; display: block;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 9px;
+  padding: 9px 10px; border-radius: var(--r-sm);
+  font-size: 13px; font-weight: 500; color: var(--text2);
+  cursor: pointer; transition: all .15s; margin-bottom: 2px;
+  border: none; background: none; font-family: inherit; width: 100%; text-align: left;
+}
+.nav-item svg { width: 15px; height: 15px; stroke: currentColor; stroke-width: 2; fill: none; flex-shrink: 0; }
+.nav-item:hover { background: var(--bg); color: var(--text); }
+.nav-item.active { background: var(--blue-l); color: var(--blue); font-weight: 600; }
+
+.s-foot {
+  margin-top: auto;
+  padding: 14px 18px;
+  border-top: 1px solid var(--border);
+}
+.user-row { display: flex; align-items: center; gap: 9px; }
+.user-av {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--blue-l); color: var(--blue);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; flex-shrink: 0;
+}
+.user-name { font-size: 12px; font-weight: 600; }
+.user-meta { font-size: 10px; color: var(--text3); }
+.btn-logout {
+  margin-left: auto; background: none; border: none;
+  cursor: pointer; color: var(--text3); padding: 5px;
+  border-radius: 6px; transition: color .15s;
+  display: flex; align-items: center;
+}
+.btn-logout:hover { color: var(--red); }
+.btn-logout svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2; fill: none; }
+
+/* MAIN */
+.main { margin-left: 236px; min-height: 100vh; }
+
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 13px 26px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 50;
+}
+.tb-title { font-size: 15px; font-weight: 700; }
+.tb-sub { font-size: 10.5px; color: var(--text3); margin-top: 1px; }
+.tb-actions { display: flex; align-items: center; gap: 8px; }
+
+.btn-sm {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 14px; border-radius: var(--r-sm);
+  font-size: 12px; font-weight: 600; font-family: inherit;
+  cursor: pointer; transition: all .15s;
+  border: 1.5px solid var(--border); background: var(--surface); color: var(--text2);
+}
+.btn-sm svg { width: 13px; height: 13px; stroke: currentColor; stroke-width: 2; fill: none; flex-shrink: 0; }
+.btn-sm:hover { background: var(--bg); border-color: var(--border2); }
+.btn-sm.pri { background: var(--blue); color: white; border-color: var(--blue); }
+.btn-sm.pri:hover { background: var(--blue-d); border-color: var(--blue-d); }
+.btn-sm.danger { background: var(--red-l); color: var(--red); border-color: #FCA5A5; }
+
+.spinner {
+  width: 16px; height: 16px;
+  border: 2.5px solid rgba(0,87,184,.2);
+  border-top-color: var(--blue);
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+  display: none;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.content { padding: 22px 26px; }
+.page { display: none; }
+.page.active { display: block; animation: fadeIn .25s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ── PIPELINE STATUS ── */
+.pipeline {
+  display: flex; align-items: center; gap: 0;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 12px 16px;
+  margin-bottom: 18px; overflow-x: auto;
+}
+.pipe-step {
+  display: flex; align-items: center; gap: 7px;
+  padding: 5px 10px; border-radius: 20px;
+  font-size: 11px; font-weight: 600; white-space: nowrap;
+  background: var(--bg); color: var(--text3);
+  transition: all .3s;
+}
+.pipe-step.done { background: var(--green-l); color: var(--green); }
+.pipe-step.active { background: var(--blue-l); color: var(--blue); }
+.pipe-step.error { background: var(--red-l); color: var(--red); }
+.pipe-step svg { width: 12px; height: 12px; stroke: currentColor; stroke-width: 2; fill: none; }
+.pipe-arrow { color: var(--text3); font-size: 13px; padding: 0 4px; flex-shrink: 0; }
+
+/* ── CONN BAR ── */
+.conn-bar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-sm); padding: 9px 14px;
+  font-size: 12px; margin-bottom: 16px;
+}
+.dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.dot.online { background: var(--green); animation: pulse 2s infinite; }
+.dot.offline { background: var(--red); }
+.dot.pending { background: var(--amber); animation: pulse 1s infinite; }
+@keyframes pulse { 0%,100%{opacity:1}50%{opacity:.3} }
+
+/* ── KLASIFIKASI BANNER ── */
+.kbanner {
+  border-radius: var(--r); padding: 16px 20px; margin-bottom: 18px;
+  display: flex; align-items: center; gap: 16px;
+  animation: fadeIn .4s ease;
+}
+.kb-icon {
+  width: 50px; height: 50px; border-radius: 13px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.kb-icon svg { width: 26px; height: 26px; fill: none; stroke: white; stroke-width: 2; }
+.kb-label-sm { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 3px; opacity: .8; }
+.kb-label-main { font-size: 21px; font-weight: 700; line-height: 1.1; }
+.kb-label-sub { font-size: 11px; margin-top: 3px; opacity: .75; }
+
+.kb-N { background: var(--green-l); border: 1.5px solid #86EFAC; color: var(--green); }
+.kb-N .kb-icon { background: var(--green); }
+.kb-R { background: var(--amber-l); border: 1.5px solid #FCD34D; color: var(--amber); }
+.kb-R .kb-icon { background: var(--amber); }
+.kb-S { background: var(--orange-l); border: 1.5px solid #FDB87A; color: var(--orange); }
+.kb-S .kb-icon { background: var(--orange); }
+.kb-B { background: var(--red-l); border: 1.5px solid #FCA5A5; color: var(--red); }
+.kb-B .kb-icon { background: var(--red); }
+.kb-X { background: var(--bg); border: 1.5px solid var(--border); color: var(--text3); }
+.kb-X .kb-icon { background: var(--text3); }
+
+/* ── CARDS & GRIDS ── */
+.grid4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 16px; }
+.grid3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 16px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+.grid21 { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 16px; }
+
+.mc {
+  background: var(--surface); border-radius: var(--r);
+  padding: 15px 17px; box-shadow: var(--sh);
+  border: 1px solid var(--border); position: relative; overflow: hidden;
+}
+.mc-icon {
+  width: 34px; height: 34px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 10px;
+}
+.mc-icon svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 2; fill: none; }
+.mc-label { font-size: 10px; color: var(--text3); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 2px; }
+.mc-value { font-size: 23px; font-weight: 700; color: var(--text); line-height: 1.1; }
+.mc-value span { font-size: 11px; color: var(--text3); font-weight: 400; }
+.mc-badge {
+  display: inline-flex; align-items: center;
+  font-size: 10px; font-weight: 700;
+  padding: 2px 8px; border-radius: 20px; margin-top: 6px;
+}
+
+.iB { background: var(--blue-l); color: var(--blue); }
+.iT { background: var(--teal-l); color: var(--teal); }
+.iG { background: var(--green-l); color: var(--green); }
+.iA { background: var(--amber-l); color: var(--amber); }
+.iR { background: var(--red-l); color: var(--red); }
+.iP { background: var(--purple-l); color: var(--purple); }
+.iO { background: var(--orange-l); color: var(--orange); }
+
+.card {
+  background: var(--surface); border-radius: var(--r);
+  box-shadow: var(--sh); border: 1px solid var(--border); overflow: hidden;
+}
+.card-header {
+  padding: 14px 18px 0;
+  display: flex; align-items: flex-start; justify-content: space-between;
+}
+.card-title { font-size: 13px; font-weight: 700; }
+.card-sub { font-size: 10.5px; color: var(--text3); margin-top: 1px; }
+.card-body { padding: 12px 18px 16px; }
+
+/* ── GAUGE ── */
+.gauge-levels {
+  display: flex; justify-content: space-between;
+  font-size: 9.5px; color: var(--text3); margin-bottom: 5px; font-weight: 600;
+}
+.gauge-track {
+  height: 11px; border-radius: 20px;
+  background: linear-gradient(90deg, #059669 0%, #D97706 40%, #EA580C 68%, #DC2626 100%);
+  position: relative; margin-bottom: 14px;
+}
+.gauge-marker {
+  position: absolute; top: -5px;
+  width: 21px; height: 21px;
+  border-radius: 50%; border: 3px solid white;
+  box-shadow: 0 2px 10px rgba(0,0,0,.25);
+  transform: translateX(-50%);
+  transition: left .9s cubic-bezier(.34,1.56,.64,1), background .5s;
+}
+.gauge-status { text-align: center; font-size: 15px; font-weight: 700; margin-bottom: 3px; }
+.gauge-desc { text-align: center; font-size: 11px; color: var(--text2); line-height: 1.55; }
+
+/* ── SDPPG GRID ── */
+.sdppg-grid {
+  display: grid; grid-template-columns: repeat(2,1fr);
+  gap: 8px; padding: 12px 18px 16px;
+}
+.sdppg-item {
+  background: var(--bg); border-radius: var(--r-sm);
+  padding: 9px 12px; border: 1px solid var(--border);
+}
+.sdppg-lbl { font-size: 9.5px; color: var(--text3); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 3px; }
+.sdppg-val { font-size: 18px; font-weight: 700; color: var(--text); font-family: 'JetBrains Mono', monospace; }
+.sdppg-val span { font-size: 10px; font-weight: 400; color: var(--text3); font-family: 'Sora', sans-serif; }
+.sdppg-note { font-size: 9.5px; margin-top: 1px; }
+
+/* ── CHART ── */
+.chart-wrap { position: relative; padding: 0 12px 12px; }
+
+/* ── TABLE ── */
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+thead th {
+  text-align: left; padding: 9px 12px;
+  font-size: 9.5px; font-weight: 700; color: var(--text3);
+  text-transform: uppercase; letter-spacing: .06em;
+  border-bottom: 1px solid var(--border); background: var(--surface2);
+  white-space: nowrap;
+}
+tbody tr { border-bottom: 1px solid var(--border); transition: background .1s; }
+tbody tr:hover { background: var(--surface2); }
+tbody tr:last-child { border-bottom: none; }
+tbody td { padding: 10px 12px; color: var(--text2); font-size: 12px; }
+tbody td:first-child { color: var(--text); font-weight: 600; }
+.pill {
+  display: inline-block; padding: 2px 9px;
+  border-radius: 20px; font-size: 10px; font-weight: 700;
+}
+
+/* ── RECO ITEM ── */
+.reco-list { display: flex; flex-direction: column; gap: 7px; }
+.reco-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 12px; border-radius: var(--r-sm);
+  border: 1px solid var(--border); background: var(--surface2);
+}
+.reco-num {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--blue-l); color: var(--blue);
+  font-size: 10px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 1px;
+}
+.reco-text { font-size: 12px; color: var(--text2); line-height: 1.55; }
+.reco-text strong { color: var(--text); font-weight: 600; }
+
+/* ── RING CHART ── */
+.ring-wrap { position: relative; width: 100px; height: 100px; flex-shrink: 0; }
+.ring-wrap canvas { width: 100px!important; height: 100px!important; }
+.ring-center { position: absolute; top:50%; left:50%; transform: translate(-50%,-50%); text-align: center; }
+.ring-pct { font-size: 18px; font-weight: 700; }
+.ring-unit { font-size: 9px; color: var(--text3); }
+
+/* ── PIPELINE DETAIL ── */
+.proc-box {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--r-sm); padding: 11px 14px; margin-top: 10px;
+}
+.proc-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+.proc-row:last-child { margin-bottom: 0; }
+.proc-key { font-size: 11px; color: var(--text2); font-weight: 500; }
+.proc-val { font-size: 12px; font-weight: 700; color: var(--text); font-family: 'JetBrains Mono', monospace; }
+
+/* ── BANNER ── */
+.alert-banner {
+  display: none; align-items: center; gap: 9px;
+  border-radius: var(--r-sm); padding: 10px 14px;
+  font-size: 12px; margin-bottom: 16px;
+}
+.alert-banner.show { display: flex; }
+.alert-banner svg { width: 15px; height: 15px; stroke: currentColor; stroke-width: 2; fill: none; flex-shrink: 0; }
+.alert-offline { background: var(--red-l); border: 1px solid #FCA5A5; color: var(--red); }
+.alert-warn { background: var(--amber-l); border: 1px solid #FCD34D; color: var(--amber); }
+
+/* ── HERO ── */
+.hero-bar {
+  background: linear-gradient(135deg, var(--blue) 0%, var(--blue-d) 100%);
+  border-radius: var(--r); padding: 18px 22px; color: white;
+  margin-bottom: 18px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.hero-bar h2 { font-size: 16px; font-weight: 700; margin-bottom: 3px; }
+.hero-bar p { font-size: 11px; opacity: .8; line-height: 1.55; max-width: 440px; }
+.hero-tags { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+.hero-tag {
+  background: rgba(255,255,255,.15); border-radius: 8px;
+  padding: 4px 10px; font-size: 11px; font-weight: 500; white-space: nowrap;
+}
+
+/* ── RIWAYAT ── */
+.riwayat-item {
+  display: flex; align-items: flex-start; gap: 11px;
+  padding: 12px 14px; border-radius: var(--r-sm);
+  border: 1px solid var(--border); background: var(--surface2);
+  margin-bottom: 8px;
+}
+.rw-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
+.rw-time { font-size: 13px; font-weight: 600; color: var(--text); }
+.rw-meta { font-size: 11px; color: var(--text3); margin-top: 1px; }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed; bottom: 22px; right: 22px;
+  background: var(--text); color: white;
+  padding: 10px 16px; border-radius: var(--r-sm);
+  font-size: 12px; font-weight: 500;
+  box-shadow: 0 6px 28px rgba(0,0,0,.15);
+  transform: translateY(60px); opacity: 0;
+  transition: all .35s cubic-bezier(.34,1.56,.64,1);
+  z-index: 999; display: flex; align-items: center; gap: 7px;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast svg { width: 13px; height: 13px; stroke: white; stroke-width: 2.5; fill: none; }
+
+/* ── MODAL ── */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.4); z-index: 200;
+  display: none; align-items: center; justify-content: center;
+}
+.modal-overlay.show { display: flex; }
+.modal-box {
+  background: var(--surface); border-radius: 16px;
+  padding: 28px 30px; width: 460px; max-width: 94vw;
+  box-shadow: var(--sh-lg); animation: fadeUp .3s ease;
+}
+.modal-box h3 { font-size: 16px; font-weight: 700; margin-bottom: 5px; }
+.modal-box p { font-size: 12.5px; color: var(--text2); margin-bottom: 22px; }
+.modal-foot { display: flex; gap: 8px; justify-content: flex-end; }
+
+/* ── REF BOX ── */
+.ref-box {
+  background: var(--blue-l); border: 1px solid #BFDBFE;
+  border-radius: var(--r-sm); padding: 11px 14px;
+  font-size: 11px; color: var(--blue-d); line-height: 1.65; margin-top: 10px;
+}
+
+/* ── CODE ── */
+.code-box {
+  background: #0F172A; border-radius: var(--r-sm);
+  padding: 14px; font-size: 11px; font-family: 'JetBrains Mono', monospace;
+  color: #94A3B8; overflow-x: auto; line-height: 1.8;
+}
+.code-box .k { color: #7DD3FC; }
+.code-box .s { color: #86EFAC; }
+.code-box .c { color: #475569; }
+.code-box .n { color: #FCA5A5; }
+
+/* ── FREEZE BANNER ── */
+.freeze-banner {
+  display: none; align-items: center; gap: 9px;
+  background: var(--amber-l); border: 1.5px solid #FCD34D;
+  border-radius: var(--r-sm); padding: 11px 15px;
+  font-size: 12px; color: #92400E; margin-bottom: 18px; font-weight: 500;
+}
+.freeze-banner.show { display: flex; }
+.freeze-banner svg { width: 15px; height: 15px; stroke: currentColor; stroke-width: 2; fill: none; flex-shrink: 0; }
+
+/* ── INPUT INFO PANEL ── */
+.input-panel {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 16px 20px; margin-bottom: 18px;
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+}
+.input-chip {
+  display: flex; align-items: center; gap: 7px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 20px; padding: 5px 12px;
+  font-size: 12px; color: var(--text2);
+}
+.input-chip strong { color: var(--text); font-weight: 600; }
+.input-chip svg { width: 12px; height: 12px; stroke: var(--blue); stroke-width: 2; fill: none; }
+
+@media (max-width: 900px) {
+  .login-left { display: none; }
+  .login-right { width: 100%; border-left: none; }
+  .sidebar { width: 200px; }
+  .main { margin-left: 200px; }
+  .grid4 { grid-template-columns: repeat(2,1fr); }
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════ LOGIN PAGE ══════════════ -->
+<div id="loginPage">
+  <div class="login-split">
+    <div class="login-left">
+      <div class="login-hero" style="animation:fadeIn .6s ease">
+        <div class="brand">
+          <div class="brand-icon"><svg viewBox="0 0 24 24"><path d="M12 2C9 7 5 10 5 14a7 7 0 0 0 14 0c0-4-4-7-7-12z"/></svg></div>
+          <span class="brand-name">Hydro<em>Sense</em></span>
+        </div>
+        <h1>Deteksi Dehidrasi<br>berbasis <span>SDPPG</span> & KNN</h1>
+        <p>Sistem pemantauan status hidrasi real-time menggunakan sensor MAX30105 dengan analisis Second Derivative PPG dan klasifikasi K-Nearest Neighbor.</p>
+        <div class="feature-list">
+          <div class="feat"><div class="feat-dot" style="background:var(--blue)"></div>Pipeline sinyal: Filtering → Normalisasi → Ekstraksi fitur SDPPG</div>
+          <div class="feat"><div class="feat-dot" style="background:var(--green)"></div>Indeks: Stiffness Index (SI), Perfusion Index (PI), rasio b/a</div>
+          <div class="feat"><div class="feat-dot" style="background:var(--purple)"></div>Klasifikasi KNN (k=3): Normal / Ringan / Sedang / Berat</div>
+          <div class="feat"><div class="feat-dot" style="background:var(--amber)"></div>Data diri pengguna digunakan langsung dalam perhitungan SI</div>
+        </div>
+      </div>
+    </div>
+    <div class="login-right">
+      <div class="lcard">
+        <div class="brand" style="margin-bottom:22px">
+          <div class="brand-icon" style="width:36px;height:36px;border-radius:9px"><svg viewBox="0 0 24 24"><path d="M12 2C9 7 5 10 5 14a7 7 0 0 0 14 0c0-4-4-7-7-12z"/></svg></div>
+          <span class="brand-name" style="font-size:18px">Hydro<em>Sense</em></span>
+        </div>
+        <h2 id="loginTitle">Selamat Datang</h2>
+        <p id="loginDesc" style="color:var(--text3);font-size:12px;margin-bottom:20px">Masuk ke akun Anda untuk memulai pemeriksaan</p>
+
+        <div class="tabs">
+          <button class="tab active" id="tabMasuk" onclick="switchTab('masuk')">Masuk</button>
+          <button class="tab" id="tabDaftar" onclick="switchTab('daftar')">Daftar Baru</button>
+        </div>
+
+        <!-- FORM MASUK -->
+        <div id="formMasuk">
+          <div class="err-msg" id="loginErr">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span id="loginErrMsg">Email atau kata sandi salah.</span>
+          </div>
+          <div class="fg"><label>Email</label><input type="email" id="lEmail" placeholder="email@example.com"></div>
+          <div class="fg"><label>Kata Sandi</label><input type="password" id="lPass" placeholder="••••••••"></div>
+          <button class="btn-primary" onclick="doLogin()">
+            <svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+            Masuk
+          </button>
+          <div class="divider"><span>atau coba demo</span></div>
+          <div class="demo-hint">
+            Email: <strong>admin@hydrosense.id</strong><br>
+            Kata sandi: <strong>admin123</strong><br>
+            <span style="color:var(--text3)">Demo: TB 170 cm · BB 65 kg</span>
+          </div>
+        </div>
+
+        <!-- FORM DAFTAR -->
+        <div id="formDaftar" style="display:none">
+          <div class="err-msg" id="daftarErr">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span id="daftarErrMsg">Isi semua field dengan benar.</span>
+          </div>
+          <div class="ok-msg" id="daftarOk">
+            <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Akun berhasil dibuat! Silakan masuk.</span>
+          </div>
+          <div class="fg"><label>Nama Lengkap</label><input type="text" id="rNama" placeholder="Nama lengkap Anda"></div>
+          <div class="fg"><label>Email</label><input type="email" id="rEmail" placeholder="email@example.com"></div>
+          <div class="fg-row">
+            <div class="fg">
+              <label>Tinggi Badan (cm)</label>
+              <input type="number" id="rTinggi" placeholder="170" min="100" max="220">
+              <div class="input-hint">Digunakan untuk menghitung Stiffness Index (SI)</div>
+            </div>
+            <div class="fg">
+              <label>Berat Badan (kg)</label>
+              <input type="number" id="rBerat" placeholder="65" min="30" max="200">
+              <div class="input-hint">Untuk estimasi target cairan harian</div>
+            </div>
+          </div>
+          <div class="fg">
+            <label>Jenis Kelamin</label>
+            <select id="rJK">
+              <option value="">Pilih jenis kelamin</option>
+              <option value="L">Laki-laki</option>
+              <option value="P">Perempuan</option>
+            </select>
+          </div>
+          <div class="fg"><label>Kata Sandi</label><input type="password" id="rPass" placeholder="Minimal 6 karakter"></div>
+          <button class="btn-primary" onclick="doRegister()">
+            <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+            Buat Akun
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ APP PAGE ══════════════ -->
+<div id="appPage">
+  <aside class="sidebar">
+    <div class="s-brand">
+      <div class="s-brand-icon"><svg viewBox="0 0 24 24"><path d="M12 2C9 7 5 10 5 14a7 7 0 0 0 14 0c0-4-4-7-7-12z"/></svg></div>
+      <span class="s-brand-name">Hydro<em>Sense</em></span>
+    </div>
+    <div class="s-section">
+      <span class="s-label">Menu Utama</span>
+      <button class="nav-item active" onclick="showPage('beranda')">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Beranda
+      </button>
+      <button class="nav-item" onclick="showPage('pemeriksaan')">
+        <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Hasil Pemeriksaan
+      </button>
+      <button class="nav-item" onclick="showPage('sdppg')">
+        <svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Analisis SDPPG
+      </button>
+      <button class="nav-item" onclick="showPage('pipeline')">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg>Detail Pipeline
+      </button>
+    </div>
+    <div class="s-section" style="margin-top:6px">
+      <span class="s-label">Data</span>
+      <button class="nav-item" onclick="showPage('riwayat')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Riwayat Tersimpan
+      </button>
+      <button class="nav-item" onclick="showPage('config')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>Konfigurasi Firebase
+      </button>
+    </div>
+    <div class="s-foot">
+      <div class="user-row">
+        <div class="user-av" id="uAv">AD</div>
+        <div>
+          <div class="user-name" id="uName">Admin</div>
+          <div class="user-meta" id="uMeta">TB: — · BB: —</div>
+        </div>
+        <button class="btn-logout" onclick="doLogout()" title="Keluar">
+          <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <div class="tb-title" id="pgTitle">Beranda</div>
+        <div class="tb-sub" id="pgDate"></div>
+      </div>
+      <div class="tb-actions">
+        <div class="spinner" id="spin"></div>
+        <button class="btn-sm" onclick="refreshData()">
+          <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>Refresh
+        </button>
+        <button class="btn-sm pri" onclick="exportPDF()">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export PDF
+        </button>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <!-- ── BERANDA ── -->
+      <div class="page active" id="page-beranda">
+
+        <div class="freeze-banner" id="freezeBanner">
+          <svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span>Sensor ESP tidak terhubung. Polling dihentikan otomatis. Klik <strong>Refresh</strong> untuk mencoba ulang.</span>
+        </div>
+        <div class="alert-banner alert-offline" id="offlineBanner">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span>Sensor tidak terhubung. Menampilkan data terakhir atau <strong>0</strong>.</span>
+        </div>
+
+        <!-- Hero + User info -->
+        <div class="hero-bar">
+          <div>
+            <h2>Pemantau Dehidrasi Real-time</h2>
+            <p>MAX30105 → Filtering → Normalisasi → SDPPG (2nd derivative) → SI, PI, b/a → KNN (k=3). Ref: Takazawa (1998), Elgendi (2019), Baek (2020).</p>
+          </div>
+          <div class="hero-tags">
+            <div class="hero-tag" id="heroName">—</div>
+            <div class="hero-tag" id="heroTB">TB: —</div>
+            <div class="hero-tag" id="heroBB">BB: —</div>
+          </div>
+        </div>
+
+        <!-- Input user panel -->
+        <div class="input-panel">
+          <svg style="width:16px;height:16px;stroke:var(--blue);stroke-width:2;fill:none;flex-shrink:0" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span style="font-size:12px;font-weight:600;color:var(--text2)">Data diri digunakan dalam perhitungan:</span>
+          <div class="input-chip"><svg viewBox="0 0 24 24"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><span>SI = <strong id="chipTB">170</strong> cm ÷ ΔT_P</span></div>
+          <div class="input-chip"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span>Target cairan = <strong id="chipBB">65</strong> kg × 35 ml/kg</span></div>
+          <div class="input-chip"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>Polling: <strong id="chipPoll">5</strong> detik</span></div>
+        </div>
+
+        <!-- Pipeline status bar -->
+        <div class="pipeline" id="pipelineBar">
+          <div class="pipe-step" id="ps0"><svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Raw PPG</div>
+          <span class="pipe-arrow">→</span>
+          <div class="pipe-step" id="ps1"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3z"/></svg>Filtering</div>
+          <span class="pipe-arrow">→</span>
+          <div class="pipe-step" id="ps2"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Normalisasi</div>
+          <span class="pipe-arrow">→</span>
+          <div class="pipe-step" id="ps3"><svg viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>Ekstraksi SDPPG</div>
+          <span class="pipe-arrow">→</span>
+          <div class="pipe-step" id="ps4"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/></svg>Hitung Indeks</div>
+          <span class="pipe-arrow">→</span>
+          <div class="pipe-step" id="ps5"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>KNN</div>
+        </div>
+
+        <!-- Connection bar -->
+        <div class="conn-bar">
+          <div class="dot pending" id="connDot"></div>
+          <span style="color:var(--text2)">Firebase RTDB — <strong id="connStatus">Menghubungkan...</strong></span>
+          <span style="font-size:10px;color:var(--text3);font-family:monospace" id="connUrl">—</span>
+          <span style="margin-left:auto;font-size:11px;color:var(--text3)" id="connTime">—</span>
+        </div>
+
+        <!-- Klasifikasi Banner -->
+        <div class="kbanner kb-X" id="klasBanner">
+          <div class="kb-icon"><svg viewBox="0 0 24 24"><path d="M12 2C9 7 5 10 5 14a7 7 0 0 0 14 0c0-4-4-7-7-12z"/></svg></div>
+          <div>
+            <div class="kb-label-sm">Klasifikasi Akhir KNN (k=3)</div>
+            <div class="kb-label-main" id="kbMain">Menunggu Data...</div>
+            <div class="kb-label-sub" id="kbSub">Hubungkan sensor ESP untuk memulai pemeriksaan</div>
+          </div>
+        </div>
+
+        <!-- Metric cards -->
+        <div class="grid4">
+          <div class="mc">
+            <div class="mc-icon iB"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+            <div class="mc-label">Detak Jantung</div>
+            <div class="mc-value" id="vBPM">— <span>BPM</span></div>
+            <div class="mc-badge iB" id="bdgBPM">—</div>
+          </div>
+          <div class="mc">
+            <div class="mc-icon iT"><svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+            <div class="mc-label">Stiffness Index (SI)</div>
+            <div class="mc-value" id="vSI">— <span>m/s</span></div>
+            <div class="mc-badge iT" id="bdgSI">—</div>
+          </div>
+          <div class="mc">
+            <div class="mc-icon iP"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg></div>
+            <div class="mc-label">Perfusion Index (PI)</div>
+            <div class="mc-value" id="vPI">— <span>%</span></div>
+            <div class="mc-badge iP" id="bdgPI">—</div>
+          </div>
+          <div class="mc">
+            <div class="mc-icon iA"><svg viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg></div>
+            <div class="mc-label">SDPPG b/a Rasio</div>
+            <div class="mc-value" id="vBA">—</div>
+            <div class="mc-badge iA" id="bdgBA">—</div>
+          </div>
+        </div>
+
+        <div class="grid21">
+          <div class="card">
+            <div class="card-header"><div><div class="card-title">Grafik BPM Real-time</div><div class="card-sub">30 pembacaan terakhir</div></div></div>
+            <div class="chart-wrap" style="height:170px"><canvas id="bpmChart"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div><div class="card-title">Level Dehidrasi</div><div class="card-sub">Gauge klasifikasi KNN</div></div></div>
+            <div class="card-body" style="padding-top:10px">
+              <div class="gauge-levels"><span>Normal</span><span>Ringan</span><span>Sedang</span><span>Berat</span></div>
+              <div class="gauge-track"><div class="gauge-marker" id="gaugeMarker" style="left:5%;background:var(--text3)"></div></div>
+              <div class="gauge-status" id="gaugeStatus" style="color:var(--text3)">—</div>
+              <div class="gauge-desc" id="gaugeDesc">Menunggu data dari Firebase...</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div class="card">
+            <div class="card-header"><div><div class="card-title">Estimasi Konsumsi Cairan</div><div class="card-sub">Target harian berbasis berat badan</div></div></div>
+            <div class="card-body" style="display:flex;align-items:center;gap:18px;padding-top:10px">
+              <div class="ring-wrap">
+                <canvas id="ringChart" width="100" height="100"></canvas>
+                <div class="ring-center"><div class="ring-pct" id="ringPct">0%</div><div class="ring-unit">terpenuhi</div></div>
+              </div>
+              <div style="flex:1">
+                <p id="fluidTxt" style="font-size:12px;color:var(--text2);margin-bottom:8px;line-height:1.6">Menunggu data sensor...</p>
+                <div style="display:flex;flex-direction:column;gap:3px">
+                  <div style="display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--text2)"><div style="width:6px;height:6px;border-radius:50%;background:var(--green)"></div>Normal: ≥ 2.500 ml/hari</div>
+                  <div style="display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--text2)"><div style="width:6px;height:6px;border-radius:50%;background:var(--amber)"></div>Ringan: 2.000–2.499 ml/hari</div>
+                  <div style="display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--text2)"><div style="width:6px;height:6px;border-radius:50%;background:var(--orange)"></div>Sedang: 1.500–1.999 ml/hari</div>
+                  <div style="display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--text2)"><div style="width:6px;height:6px;border-radius:50%;background:var(--red)"></div>Berat: &lt; 1.500 ml/hari</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div><div class="card-title">Rekomendasi Penanganan</div><div class="card-sub">Berdasarkan klasifikasi KNN</div></div></div>
+            <div class="card-body"><div class="reco-list" id="recoList">
+              <div class="reco-item"><div class="reco-num">—</div><div class="reco-text">Menunggu data dari sensor...</div></div>
+            </div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── PEMERIKSAAN ── -->
+      <div class="page" id="page-pemeriksaan">
+        <div class="kbanner kb-X" id="klasSesiBanner" style="margin-bottom:18px">
+          <div class="kb-icon"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <div>
+            <div class="kb-label-sm">Klasifikasi Rata-rata Sesi</div>
+            <div class="kb-label-main" id="kbSesiMain">Belum Ada Data</div>
+            <div class="kb-label-sub" id="kbSesiSub">Lakukan minimal 1 pengukuran untuk mendapatkan klasifikasi</div>
+          </div>
+        </div>
+        <div class="grid4" style="margin-bottom:16px">
+          <div class="mc"><div class="mc-icon iB"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div><div class="mc-label">Rata-rata BPM</div><div class="mc-value" id="avgBPM">— <span>BPM</span></div></div>
+          <div class="mc"><div class="mc-icon iT"><svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div><div class="mc-label">Rata-rata SI</div><div class="mc-value" id="avgSI">— <span>m/s</span></div></div>
+          <div class="mc"><div class="mc-icon iP"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg></div><div class="mc-label">Rata-rata PI</div><div class="mc-value" id="avgPI">— <span>%</span></div></div>
+          <div class="mc"><div class="mc-icon iG"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div><div class="mc-label">Total Pemeriksaan</div><div class="mc-value" id="totalRec">0</div></div>
+        </div>
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-header"><div><div class="card-title">Grafik BPM, SI, PI — Riwayat Sesi</div><div class="card-sub">Semua pengukuran sesi ini</div></div></div>
+          <div class="chart-wrap" style="height:195px"><canvas id="detailChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Tabel Riwayat Pemeriksaan</div><div class="card-sub">Data lengkap sensor + pipeline SDPPG + KNN</div></div></div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr>
+                <th>#</th><th>Waktu</th><th>BPM</th>
+                <th>ΔT_P (s)</th><th>SI (m/s)</th><th>PI (%)</th><th>b/a SDPPG</th>
+                <th>Klasifikasi KNN</th>
+              </tr></thead>
+              <tbody id="tBody"><tr><td colspan="8" style="text-align:center;color:var(--text3);padding:28px">Belum ada data. Klik Refresh.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── SDPPG ── -->
+      <div class="page" id="page-sdppg">
+        <div class="grid2" style="margin-bottom:14px">
+          <div class="card">
+            <div class="card-header"><div><div class="card-title">Gelombang SDPPG (Second Derivative PPG)</div><div class="card-sub">Turunan kedua sinyal fotoplethysmography</div></div></div>
+            <div class="chart-wrap" style="height:195px"><canvas id="sdppgChart"></canvas></div>
+            <div style="padding:0 18px 14px">
+              <div class="ref-box">
+                <strong>Referensi:</strong> SDPPG diperkenalkan Takazawa et al. (1998) sebagai indikator arterial stiffness. Rasio b/a berkorelasi dengan viskositas darah & status hidrasi (Elgendi, 2019; Baek, 2020). Semakin negatif b/a → elastisitas baik → hidrasi cukup.
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div><div class="card-title">Komponen Gelombang SDPPG</div><div class="card-sub">Amplitudo puncak a, b, c, d dan rasio b/a</div></div></div>
+            <div class="sdppg-grid">
+              <div class="sdppg-item">
+                <div class="sdppg-lbl">Gelombang a</div>
+                <div class="sdppg-val" id="wA">— <span>a.u.</span></div>
+                <div class="sdppg-note" style="color:var(--green)">Puncak awal sistol</div>
+              </div>
+              <div class="sdppg-item">
+                <div class="sdppg-lbl">Gelombang b</div>
+                <div class="sdppg-val" id="wB">— <span>a.u.</span></div>
+                <div class="sdppg-note" style="color:var(--red)">Lembah post-sistol</div>
+              </div>
+              <div class="sdppg-item">
+                <div class="sdppg-lbl">Gelombang c</div>
+                <div class="sdppg-val" id="wC">— <span>a.u.</span></div>
+                <div class="sdppg-note" style="color:var(--blue)">Puncak re-open</div>
+              </div>
+              <div class="sdppg-item">
+                <div class="sdppg-lbl">Gelombang d</div>
+                <div class="sdppg-val" id="wD">— <span>a.u.</span></div>
+                <div class="sdppg-note" style="color:var(--amber)">Lembah diastolik</div>
+              </div>
+              <div class="sdppg-item" style="grid-column:span 2;border:1.5px solid var(--amber);background:var(--amber-l)">
+                <div class="sdppg-lbl" style="color:var(--amber)">Rasio b/a — Fitur Utama KNN</div>
+                <div class="sdppg-val" id="wBA2" style="color:var(--amber)">—</div>
+                <div class="sdppg-note" style="color:var(--amber)">Indikator viskositas darah & status hidrasi</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="card">
+            <div class="card-header"><div><div class="card-title">Tren Rasio b/a SDPPG</div><div class="card-sub">30 pengukuran terakhir</div></div></div>
+            <div class="chart-wrap" style="height:160px"><canvas id="baChart"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div><div class="card-title">Interpretasi Rasio b/a</div><div class="card-sub">Hubungan SDPPG dengan dehidrasi</div></div></div>
+            <div class="card-body" style="padding-top:8px">
+              <div style="display:flex;flex-direction:column;gap:6px">
+                <div class="reco-item" style="border-left:3px solid var(--green)"><div class="reco-num" style="background:var(--green-l);color:var(--green)">N</div><div class="reco-text"><strong>Normal</strong> — b/a: −0.80 s/d −0.50<br>Elastisitas baik, hidrasi cukup.</div></div>
+                <div class="reco-item" style="border-left:3px solid var(--amber)"><div class="reco-num" style="background:var(--amber-l);color:var(--amber)">R</div><div class="reco-text"><strong>Dehidrasi Ringan</strong> — b/a: −0.50 s/d −0.30<br>Viskositas mulai meningkat ringan.</div></div>
+                <div class="reco-item" style="border-left:3px solid var(--orange)"><div class="reco-num" style="background:var(--orange-l);color:var(--orange)">S</div><div class="reco-text"><strong>Dehidrasi Sedang</strong> — b/a: −0.30 s/d −0.10<br>Aliran perifer mulai terganggu.</div></div>
+                <div class="reco-item" style="border-left:3px solid var(--red)"><div class="reco-num" style="background:var(--red-l);color:var(--red)">B</div><div class="reco-text"><strong>Dehidrasi Berat</strong> — b/a: &gt; −0.10<br>Risiko hipovolemik. Penanganan segera.</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── PIPELINE DETAIL ── -->
+      <div class="page" id="page-pipeline">
+        <div class="grid2" style="margin-bottom:14px">
+          <div class="card">
+            <div class="card-header"><div><div class="card-title">Langkah 1 — Filtering Raw PPG</div><div class="card-sub">Bandpass filter → Moving average</div></div></div>
+            <div class="card-body">
+              <p style="font-size:12px;color:var(--text2);margin-bottom:10px;line-height:1.6">Raw PPG dari MAX30105 mengandung noise & drift baseline. Bandpass filter (0.5–8 Hz) menghilangkan komponen DC dan high-frequency noise.</p>
+              <div class="proc-box">
+                <div class="proc-row"><span class="proc-key">Filter tipe</span><span class="proc-val" id="pfType">Butterworth Bandpass 2nd order</span></div>
+                <div class="proc-row"><span class="proc-key">Frekuensi cut-off</span><span class="proc-val">0.5 Hz – 8.0 Hz</span></div>
+                <div class="proc-row"><span class="proc-key">Moving average window</span><span class="proc-val" id="pfMA">5 sampel</span></div>
+                <div class="proc-row"><span class="proc-key">Sampling rate ESP</span><span class="proc-val" id="pfFs">100 Hz</span></div>
+                <div class="proc-row"><span class="proc-key">Panjang sinyal (window)</span><span class="proc-val" id="pfLen">200 sampel</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div><div class="card-title">Langkah 2 — Normalisasi</div><div class="card-sub">Min-Max normalization → skala 0–1</div></div></div>
+            <div class="card-body">
+              <p style="font-size:12px;color:var(--text2);margin-bottom:10px;line-height:1.6">Normalisasi min-max memastikan sinyal PPG berada dalam rentang 0–1 sebelum diturunkan, sehingga amplitudo SDPPG dapat dibandingkan antar subjek.</p>
+              <div class="proc-box">
+                <div class="proc-row"><span class="proc-key">Metode</span><span class="proc-val">Min-Max Normalization</span></div>
+                <div class="proc-row"><span class="proc-key">Rumus</span><span class="proc-val">x' = (x − min) / (max − min)</span></div>
+                <div class="proc-row"><span class="proc-key">Rentang output</span><span class="proc-val">[0.0, 1.0]</span></div>
+                <div class="proc-row"><span class="proc-key">Nilai min terakhir</span><span class="proc-val" id="pfMin">—</span></div>
+                <div class="proc-row"><span class="proc-key">Nilai max terakhir</span><span class="proc-val" id="pfMax">—</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="grid2" style="margin-bottom:14px">
+          <div class="card">
+            <div class="card-header"><div><div class="card-title">Langkah 3 — Ekstraksi SDPPG</div><div class="card-sub">Turunan kedua → deteksi a, b, c, d, e</div></div></div>
+            <div class="card-body">
+              <p style="font-size:12px;color:var(--text2);margin-bottom:10px;line-height:1.6">SDPPG dihitung dengan turunan kedua numerik sinyal PPG ternormalisasi. Titik a, b, c, d, e dideteksi berdasarkan zero-crossing dan extrema lokal (Takazawa, 1998).</p>
+              <div class="proc-box">
+                <div class="proc-row"><span class="proc-key">Metode turunan</span><span class="proc-val">Finite difference (2nd order)</span></div>
+                <div class="proc-row"><span class="proc-key">d²y/dx²</span><span class="proc-val">y[i+1] − 2y[i] + y[i−1]</span></div>
+                <div class="proc-row"><span class="proc-key">Titik a (pertama)</span><span class="proc-val" id="pfA">—</span></div>
+                <div class="proc-row"><span class="proc-key">Titik b (setelah a)</span><span class="proc-val" id="pfB">—</span></div>
+                <div class="proc-row"><span class="proc-key">Titik c</span><span class="proc-val" id="pfC">—</span></div>
+                <div class="proc-row"><span class="proc-key">Titik d</span><span class="proc-val" id="pfD">—</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div><div class="card-title">Langkah 4 — Hitung Indeks SI & PI</div><div class="card-sub">Menggunakan data diri pengguna</div></div></div>
+            <div class="card-body">
+              <p style="font-size:12px;color:var(--text2);margin-bottom:10px;line-height:1.6">Stiffness Index menggunakan tinggi badan yang diinput saat daftar. Perfusion Index dihitung dari AC/DC sinyal IR MAX30105.</p>
+              <div class="proc-box">
+                <div class="proc-row"><span class="proc-key">Tinggi badan (input)</span><span class="proc-val" id="pfTB">— cm</span></div>
+                <div class="proc-row"><span class="proc-key">Rumus SI</span><span class="proc-val">TB (m) / ΔT_P (s)</span></div>
+                <div class="proc-row"><span class="proc-key">ΔT_P terakhir</span><span class="proc-val" id="pfDTP">— s</span></div>
+                <div class="proc-row"><span class="proc-key">SI terakhir</span><span class="proc-val" id="pfSI">— m/s</span></div>
+                <div class="proc-row"><span class="proc-key">Rumus PI</span><span class="proc-val">(AC_IR / DC_IR) × 100</span></div>
+                <div class="proc-row"><span class="proc-key">PI terakhir</span><span class="proc-val" id="pfPI">— %</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Langkah 5 — Klasifikasi KNN (k=3)</div><div class="card-sub">Fitur: BPM, SI, PI, b/a — 30 data training (Baek 2020, Elgendi 2019)</div></div></div>
+          <div class="card-body">
+            <div class="grid2" style="gap:12px;margin-bottom:0">
+              <div>
+                <p style="font-size:12px;color:var(--text2);margin-bottom:10px;line-height:1.6">KNN membandingkan vektor fitur [BPM, SI, PI, b/a] yang telah dinormalisasi dengan 30 data training. 3 tetangga terdekat (Euclidean) dipilih, lalu voting mayoritas.</p>
+                <div class="proc-box">
+                  <div class="proc-row"><span class="proc-key">Algoritma</span><span class="proc-val">K-Nearest Neighbor (k=3)</span></div>
+                  <div class="proc-row"><span class="proc-key">Jarak</span><span class="proc-val">Euclidean (dinormalisasi)</span></div>
+                  <div class="proc-row"><span class="proc-key">Fitur input</span><span class="proc-val">[BPM, SI, PI, b/a]</span></div>
+                  <div class="proc-row"><span class="proc-key">Jumlah data training</span><span class="proc-val">30 sampel</span></div>
+                  <div class="proc-row"><span class="proc-key">Kelas output</span><span class="proc-val">Normal / Ringan / Sedang / Berat</span></div>
+                </div>
+              </div>
+              <div>
+                <p style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:8px">3 Tetangga Terdekat (Hasil Terakhir):</p>
+                <div id="knnNeighbors" style="display:flex;flex-direction:column;gap:6px">
+                  <div style="text-align:center;padding:20px;color:var(--text3);font-size:12px">Belum ada data</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── RIWAYAT ── -->
+      <div class="page" id="page-riwayat">
+        <div class="card">
+          <div class="card-header" style="padding-bottom:14px">
+            <div><div class="card-title">Riwayat Pemeriksaan Tersimpan</div><div class="card-sub">Data semua sesi pemeriksaan di browser ini</div></div>
+            <button class="btn-sm danger" onclick="clearRiwayat()">
+              <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>Hapus Semua
+            </button>
+          </div>
+          <div class="card-body" style="padding-top:0">
+            <div id="riwayatList">
+              <div style="text-align:center;padding:32px;color:var(--text3)">Belum ada riwayat pemeriksaan tersimpan.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── CONFIG ── -->
+      <div class="page" id="page-config">
+        <div class="grid2" style="align-items:start">
+          <div class="card">
+            <div class="card-header"><div><div class="card-title">Konfigurasi Firebase Realtime Database</div><div class="card-sub">URL project Firebase Anda</div></div></div>
+            <div class="card-body">
+              <div class="fg"><label>Firebase Database URL</label><input type="text" id="cfgUrl" value="https://hydrosense-f5d0a-default-rtdb.asia-southeast1.firebasedatabase.app/sensor.json" style="font-family:'JetBrains Mono',monospace;font-size:11px"></div>
+              <div class="fg"><label>Interval Polling (detik)</label><input type="number" id="cfgPoll" value="5" min="1" max="60" style="width:100px"></div>
+              <button class="btn-sm pri" onclick="saveConfig()" style="width:100%;justify-content:center">
+                <svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Simpan & Terapkan
+              </button>
+              <div style="margin-top:12px;padding:10px 12px;background:var(--amber-l);border-radius:var(--r-sm);font-size:11px;color:var(--amber)">
+                <strong>Firebase Rules:</strong> <code style="font-family:'JetBrains Mono',monospace">{"rules":{".read":true,".write":true}}</code>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div><div class="card-title">Format JSON di Firebase RTDB</div><div class="card-sub">Node <code style="background:var(--bg);padding:1px 5px;border-radius:4px;font-size:10px">/sensor</code></div></div></div>
+            <div class="card-body">
+              <div class="code-box">
+<span class="k">{</span>
+  <span class="s">"bpm"</span>      : <span class="n">82</span>,        <span class="c">// detak jantung — WAJIB</span>
+  <span class="s">"si"</span>       : <span class="n">8.3</span>,       <span class="c">// stiffness index m/s — WAJIB</span>
+  <span class="s">"pi"</span>       : <span class="n">3.2</span>,       <span class="c">// perfusion index % — WAJIB</span>
+  <span class="s">"sdppg_ba"</span> : <span class="n">-0.62</span>,    <span class="c">// rasio b/a — WAJIB</span>
+  <span class="s">"sdppg_a"</span>  : <span class="n">1.00</span>,     <span class="c">// amplitudo a (opsional)</span>
+  <span class="s">"sdppg_b"</span>  : <span class="n">-0.62</span>,    <span class="c">// amplitudo b (opsional)</span>
+  <span class="s">"sdppg_c"</span>  : <span class="n">0.21</span>,     <span class="c">// amplitudo c (opsional)</span>
+  <span class="s">"sdppg_d"</span>  : <span class="n">-0.18</span>,    <span class="c">// amplitudo d (opsional)</span>
+  <span class="s">"dtp"</span>      : <span class="n">0.205</span>,    <span class="c">// ΔT_P detik (opsional)</span>
+  <span class="s">"fluid_ml"</span> : <span class="n">2200</span>     <span class="c">// estimasi cairan ml (opsional)</span>
+<span class="k">}</span>
+              </div>
+              <div class="ref-box" style="margin-top:10px">
+                <strong>Catatan:</strong> Jika ESP mengirim <code>si</code> langsung (dihitung dari tinggi badan di program ESP), website akan menggunakan nilai tersebut. Jika tidak ada, website menghitung ulang dari <code>dtp</code> + tinggi badan pengguna yang didaftarkan.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-box">
+    <h3 id="modalTitle">Konfirmasi</h3>
+    <p id="modalDesc">Apakah Anda yakin?</p>
+    <div class="modal-foot">
+      <button class="btn-sm" onclick="closeModal()">Batal</button>
+      <button class="btn-sm pri" id="modalOk">OK</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+  <span id="toastMsg">Berhasil</span>
+</div>
+
+<!-- ══════════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════════ -->
+<script>
+'use strict';
+
+/* ─────────────────────────────
+   KNN TRAINING DATA
+   Ref: Baek et al. (2020) Sensors; Elgendi (2019) Front.Physiol.
+   Fitur: [BPM, SI (m/s), PI (%), b/a SDPPG]
+   Catatan: SI dalam m/s (bukan ml/m²)
+───────────────────────────── */
+const TR_DATA = [
+  // Normal (SI 7–10 m/s, PI ≥3%, b/a ≤−0.50)
+  {f:[65,8.8,4.0,-0.72]},{f:[68,9.1,3.8,-0.68]},{f:[70,8.5,3.9,-0.65]},
+  {f:[72,9.3,4.1,-0.63]},{f:[75,8.7,3.7,-0.61]},{f:[73,9.0,4.2,-0.70]},
+  {f:[71,8.4,3.6,-0.67]},{f:[69,9.2,4.0,-0.74]},{f:[74,8.6,3.8,-0.60]},
+  // Dehidrasi Ringan (SI 10–13 m/s, PI 2–3%, b/a −0.50 s/d −0.30)
+  {f:[82,10.5,3.0,-0.42]},{f:[85,11.2,2.8,-0.38]},{f:[88,11.8,2.6,-0.35]},
+  {f:[86,10.8,2.9,-0.40]},{f:[83,11.0,3.1,-0.44]},{f:[90,12.1,2.5,-0.32]},
+  {f:[84,11.5,2.7,-0.36]},{f:[87,10.9,2.8,-0.33]},
+  // Dehidrasi Sedang (SI 13–17 m/s, PI 1.5–2.5%, b/a −0.30 s/d −0.10)
+  {f:[96,13.8,2.0,-0.22]},{f:[99,14.5,1.8,-0.18]},{f:[102,15.2,1.7,-0.15]},
+  {f:[97,14.1,1.9,-0.20]},{f:[100,13.5,1.6,-0.12]},{f:[104,14.8,1.8,-0.17]},
+  {f:[98,13.9,2.0,-0.23]},
+  // Dehidrasi Berat (SI >17 m/s, PI <1.5%, b/a > −0.10)
+  {f:[112,17.5,1.2,-0.05]},{f:[116,18.8,1.0,-0.02]},{f:[120,20.1,0.8,0.03]},
+  {f:[114,18.0,1.1,-0.04]},{f:[118,19.3,0.9,0.01]},{f:[115,18.2,1.0,-0.03]}
+];
+const TR_LABELS = [
+  'Normal','Normal','Normal','Normal','Normal','Normal','Normal','Normal','Normal',
+  'Dehidrasi Ringan','Dehidrasi Ringan','Dehidrasi Ringan','Dehidrasi Ringan',
+  'Dehidrasi Ringan','Dehidrasi Ringan','Dehidrasi Ringan','Dehidrasi Ringan',
+  'Dehidrasi Sedang','Dehidrasi Sedang','Dehidrasi Sedang','Dehidrasi Sedang',
+  'Dehidrasi Sedang','Dehidrasi Sedang','Dehidrasi Sedang',
+  'Dehidrasi Berat','Dehidrasi Berat','Dehidrasi Berat',
+  'Dehidrasi Berat','Dehidrasi Berat','Dehidrasi Berat'
+];
+
+// Normalisasi range untuk KNN
+const F_MIN = [55, 7.0, 0.5, -0.82];
+const F_MAX = [130, 22.0, 5.0, 0.10];
+
+function normFeat(v, i) {
+  return (v - F_MIN[i]) / (F_MAX[i] - F_MIN[i]);
+}
+
+/* ─────────────────────────────
+   KNN: returns { label, neighbors }
+───────────────────────────── */
+function knn(bpm, si, pi, ba, k = 3) {
+  const q = [bpm, si, pi, ba];
+  const dists = TR_DATA.map((t, idx) => ({
+    d: Math.sqrt(t.f.reduce((s, v, i) => s + Math.pow(normFeat(q[i],i) - normFeat(v,i), 2), 0)),
+    l: TR_LABELS[idx],
+    f: t.f
+  })).sort((a, b) => a.d - b.d).slice(0, k);
+
+  const votes = {};
+  dists.forEach(d => { votes[d.l] = (votes[d.l] || 0) + 1; });
+  const label = Object.entries(votes).sort((a,b) => b[1]-a[1])[0][0];
+  return { label, neighbors: dists };
+}
+
+/* ─────────────────────────────
+   HELPERS
+───────────────────────────── */
+const safeN = (v, fb = 0) => { const n = parseFloat(v); return isNaN(n) ? fb : n; };
+const fmt = (v, d = 2) => safeN(v).toFixed(d);
+
+function emptyReading() {
+  return { bpm:0, si:0, pi:0, ba:0, a:0, b:0, c:0, d:0, dtp:0,
+    label:'Tidak Terhubung', fluid:0, connected:false, neighbors:[],
+    time: new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'}) };
+}
+
+/* ─────────────────────────────
+   DISPLAY CONFIG
+───────────────────────────── */
+const DISP_CFG = {
+  'Normal':           { c:'#059669', gc:'bG', gLeft:'6%',  kbCls:'kb-N', desc:'Hidrasi baik. Pertahankan konsumsi cairan harian.' },
+  'Dehidrasi Ringan': { c:'#D97706', gc:'bA', gLeft:'36%', kbCls:'kb-R', desc:'Kurang cairan ringan. Segera minum 1–2 gelas air.' },
+  'Dehidrasi Sedang': { c:'#EA580C', gc:'bO', gLeft:'64%', kbCls:'kb-S', desc:'Dehidrasi sedang. Butuh asupan cairan segera.' },
+  'Dehidrasi Berat':  { c:'#DC2626', gc:'bR', gLeft:'90%', kbCls:'kb-B', desc:'Kondisi kritis. Perlu penanganan medis segera.' },
+  'Tidak Terhubung':  { c:'#94A3B8', gc:'bX', gLeft:'0%',  kbCls:'kb-X', desc:'Sensor tidak terhubung. Periksa koneksi Firebase.' }
+};
+const PILL_CLS = { 'Normal':'iG','Dehidrasi Ringan':'iA','Dehidrasi Sedang':'iO','Dehidrasi Berat':'iR','Tidak Terhubung':'bX' };
+function getCfg(l) { return DISP_CFG[l] || DISP_CFG['Tidak Terhubung']; }
+
+/* ─────────────────────────────
+   REKOMENDASI (berbasis jurnal)
+───────────────────────────── */
+const RECO = {
+  'Normal':[
+    {t:'Pertahankan hidrasi optimal',d:'Konsumsi <strong>8–10 gelas (2.000–2.500 ml)</strong>/hari. Nilai b/a SDPPG menunjukkan elastisitas pembuluh darah baik (Kavouras, 2002).'},
+    {t:'Aktivitas fisik aman',d:'BPM, SI, PI dalam batas normal. Minum <strong>150–250 ml tiap 15–20 menit</strong> saat olahraga (ACSM Position Stand, 2007).'},
+    {t:'Monitor tiap 4–6 jam',d:'Periksa berkala terutama saat aktivitas tinggi atau cuaca panas.'}
+  ],
+  'Dehidrasi Ringan':[
+    {t:'Minum air segera',d:'Konsumsi <strong>300–500 ml</strong> dalam 15 menit. Defisit ~1–2% BB mulai mempengaruhi performa (Sawka et al., 2007).'},
+    {t:'Kurangi aktivitas intens',d:'SI dan PI mulai menurun. Rasio b/a SDPPG mengindikasikan viskositas meningkat ringan (Elgendi, 2019).'},
+    {t:'Evaluasi tiap 2 jam',d:'Lakukan pemeriksaan ulang. Targetkan urin kuning muda (Arm Strong, 1994).'}
+  ],
+  'Dehidrasi Sedang':[
+    {t:'Asupan cairan terjadwal segera',d:'Minum <strong>500 ml</strong> dalam 30 menit, lanjut <strong>200 ml/20 menit</strong>. Defisit 3–5% BB menurunkan VO₂max hingga 7% (Maughan & Shirreffs, 2003).'},
+    {t:'Hindari kafein dan paparan panas',d:'Kafein bersifat diuretik. Istirahat di lingkungan sejuk berventilasi.'},
+    {t:'Pertimbangkan minuman elektrolit',d:'ORS atau minuman isotonik membantu menggantikan Na⁺ dan K⁺ yang hilang.'},
+    {t:'Konsultasi medis jika tidak membaik',d:'Bila tidak ada perbaikan dalam <strong>1 jam</strong>, segera ke tenaga medis.'}
+  ],
+  'Dehidrasi Berat':[
+    {t:'🚨 DARURAT — Tindakan Medis Segera',d:'Defisit cairan &gt;5% BB. SI/PI kritis, b/a mendekati 0. <strong>Hubungi layanan darurat sekarang.</strong> (WHO, 2005)'},
+    {t:'Kemungkinan perlu rehidrasi IV',d:'Rehidrasi oral mungkin tidak cukup. Perlu cairan IV (NaCl 0.9% / Ringer Laktat).'},
+    {t:'Hentikan semua aktivitas fisik',d:'Istirahat total. Komplikasi syok hipovolemik dapat mengancam jiwa.'}
+  ],
+  'Tidak Terhubung':[
+    {t:'Periksa koneksi sensor',d:'Pastikan ESP32 menyala dan terhubung ke WiFi.'},
+    {t:'Periksa Firebase URL',d:'Buka Konfigurasi Firebase dan pastikan URL diakhiri <code>/sensor.json</code>.'},
+    {t:'Periksa Firebase Rules',d:'Rules: <code>{ ".read": true }</code>'}
+  ]
+};
+
+/* ─────────────────────────────
+   STATE
+───────────────────────────── */
+let readings = [], bpmHist = [], baHist = [];
+let pollTimer = null;
+let consecutiveOffline = 0;
+const MAX_OFFLINE = 3;
+let currentUser = null;
+let lastProcDetail = {};
+
+// Charts
+let cBpm, cDetail, cRing, cSdppg, cBA;
+
+/* ─────────────────────────────
+   AUTH
+───────────────────────────── */
+function switchTab(tab) {
+  document.getElementById('formMasuk').style.display = tab === 'masuk' ? 'block' : 'none';
+  document.getElementById('formDaftar').style.display = tab === 'daftar' ? 'block' : 'none';
+  document.getElementById('tabMasuk').classList.toggle('active', tab === 'masuk');
+  document.getElementById('tabDaftar').classList.toggle('active', tab === 'daftar');
+  document.getElementById('loginTitle').textContent = tab === 'masuk' ? 'Selamat Datang' : 'Buat Akun Baru';
+  document.getElementById('loginDesc').textContent = tab === 'masuk'
+    ? 'Masuk ke akun Anda untuk memulai pemeriksaan'
+    : 'Isi data diri untuk perhitungan SI yang akurat';
+}
+
+function getUsers() { try { return JSON.parse(localStorage.getItem('hs_users') || '{}'); } catch { return {}; } }
+function saveUsers(u) { localStorage.setItem('hs_users', JSON.stringify(u)); }
+
+function validateEmail(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e); }
+
+function doRegister() {
+  const nama   = document.getElementById('rNama').value.trim();
+  const email  = document.getElementById('rEmail').value.trim();
+  const tinggi = parseInt(document.getElementById('rTinggi').value);
+  const berat  = parseInt(document.getElementById('rBerat').value);
+  const jk     = document.getElementById('rJK').value;
+  const pass   = document.getElementById('rPass').value;
+  const err    = document.getElementById('daftarErr');
+  const ok     = document.getElementById('daftarOk');
+
+  err.classList.remove('show'); ok.classList.remove('show');
+
+  if (!nama) { showErr(err, 'Nama lengkap wajib diisi.'); return; }
+  if (!validateEmail(email)) { showErr(err, 'Format email tidak valid.'); return; }
+  if (!tinggi || tinggi < 100 || tinggi > 220) { showErr(err, 'Tinggi badan harus antara 100–220 cm.'); return; }
+  if (!berat || berat < 30 || berat > 200) { showErr(err, 'Berat badan harus antara 30–200 kg.'); return; }
+  if (!jk) { showErr(err, 'Jenis kelamin wajib dipilih.'); return; }
+  if (pass.length < 6) { showErr(err, 'Kata sandi minimal 6 karakter.'); return; }
+
+  const users = getUsers();
+  if (users[email]) { showErr(err, 'Email sudah terdaftar. Silakan masuk.'); return; }
+
+  users[email] = { nama, email, tinggi, berat, jk, pass };
+  saveUsers(users);
+
+  ok.classList.add('show');
+  setTimeout(() => {
+    switchTab('masuk');
+    document.getElementById('lEmail').value = email;
+    ok.classList.remove('show');
+  }, 1800);
+}
+
+function showErr(el, msg) {
+  el.querySelector('span').textContent = msg;
+  el.classList.add('show');
+}
+
+function doLogin() {
+  const e = document.getElementById('lEmail').value.trim();
+  const p = document.getElementById('lPass').value;
+  const errEl = document.getElementById('loginErr');
+  errEl.classList.remove('show');
+
+  // Demo account
+  if (e === 'admin@hydrosense.id' && p === 'admin123') {
+    currentUser = { nama:'Admin HydroSense', email:e, tinggi:170, berat:65, jk:'L' };
+    startApp(); return;
+  }
+  const users = getUsers();
+  if (users[e] && users[e].pass === p) {
+    currentUser = users[e]; startApp();
+  } else {
+    showErr(errEl, 'Email atau kata sandi salah. Coba lagi.');
+  }
+}
+
+['lEmail','lPass'].forEach(id =>
+  document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); })
+);
+
+function startApp() {
+  document.getElementById('loginErr').classList.remove('show');
+  document.getElementById('loginPage').style.display = 'none';
+  document.getElementById('appPage').style.display = 'block';
+
+  const n = currentUser.nama || currentUser.email.split('@')[0];
+  document.getElementById('uAv').textContent = n.slice(0,2).toUpperCase();
+  document.getElementById('uName').textContent = n;
+  document.getElementById('uMeta').textContent = `TB: ${currentUser.tinggi}cm · BB: ${currentUser.berat}kg`;
+
+  document.getElementById('heroName').textContent = '👤 ' + currentUser.nama;
+  document.getElementById('heroTB').textContent = `TB: ${currentUser.tinggi} cm`;
+  document.getElementById('heroBB').textContent = `BB: ${currentUser.berat} kg`;
+
+  // Update input chips
+  document.getElementById('chipTB').textContent = currentUser.tinggi;
+  document.getElementById('chipBB').textContent = currentUser.berat;
+
+  initApp();
+}
+
+function doLogout() {
+  clearInterval(pollTimer); pollTimer = null;
+  readings = []; bpmHist = []; baHist = [];
+  consecutiveOffline = 0; currentUser = null;
+  document.getElementById('appPage').style.display = 'none';
+  document.getElementById('loginPage').style.display = 'flex';
+}
+
+/* ─────────────────────────────
+   NAVIGATION
+───────────────────────────── */
+const PAGE_TITLES = {
+  beranda: 'Beranda',
+  pemeriksaan: 'Hasil Pemeriksaan',
+  sdppg: 'Analisis SDPPG',
+  pipeline: 'Detail Pipeline Pemrosesan',
+  riwayat: 'Riwayat Tersimpan',
+  config: 'Konfigurasi Firebase'
+};
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const pg = document.getElementById('page-' + id);
+  if (pg) pg.classList.add('active');
+  document.getElementById('pgTitle').textContent = PAGE_TITLES[id] || id;
+  // Active nav
+  document.querySelectorAll('.nav-item').forEach(n => {
+    const t = n.textContent.trim();
+    const match = (id==='beranda'&&t==='Beranda') || (id==='pemeriksaan'&&t==='Hasil Pemeriksaan') ||
+                  (id==='sdppg'&&t.includes('SDPPG')) || (id==='pipeline'&&t.includes('Pipeline')) ||
+                  (id==='riwayat'&&t.includes('Riwayat')) || (id==='config'&&t.includes('Konfigurasi'));
+    if (match) n.classList.add('active');
+  });
+  if (id === 'riwayat') renderRiwayat();
+  if (id === 'pipeline') renderPipelineDetail();
+}
+
+/* ─────────────────────────────
+   CHART INIT
+───────────────────────────── */
+function initCharts() {
+  const mkLine = (id, datasets, extraOpts = {}) => new Chart(
+    document.getElementById(id).getContext('2d'), {
+      type: 'line',
+      data: { labels: [], datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: datasets.length > 1, position: 'top', labels: { font:{ size:10 }, color:'#475569', boxWidth:9, padding:9 } } },
+        scales: {
+          x: { grid:{ display:false }, ticks:{ color:'#94A3B8', font:{ size:9 }, maxTicksLimit:7 } },
+          y: { grid:{ color:'rgba(0,0,0,0.04)' }, ticks:{ color:'#94A3B8', font:{ size:9 } } },
+          ...extraOpts
+        },
+        elements: { line: { borderWidth: 2 } },
+        animation: { duration: 300 }
+      }
+    }
+  );
+
+  cBpm = mkLine('bpmChart', [{
+    label:'BPM', data:[], fill:true, borderColor:'#0057B8',
+    backgroundColor:'rgba(0,87,184,0.07)', tension:0.4, pointRadius:0
+  }]);
+
+  cDetail = mkLine('detailChart', [
+    { label:'BPM', data:[], fill:false, borderColor:'#0057B8', tension:0.4, pointRadius:2 },
+    { label:'SI (m/s)', data:[], fill:false, borderColor:'#0891B2', tension:0.4, pointRadius:2, yAxisID:'y2' },
+    { label:'PI (%)', data:[], fill:false, borderColor:'#7C3AED', tension:0.4, pointRadius:2, yAxisID:'y3' }
+  ], {
+    y2: { position:'right', grid:{ display:false }, ticks:{ color:'#0891B2', font:{ size:9 } }, min:0, max:25 },
+    y3: { position:'right', grid:{ display:false }, ticks:{ color:'#7C3AED', font:{ size:9 } }, min:0, max:8 }
+  });
+  cDetail.update();
+
+  cRing = new Chart(document.getElementById('ringChart').getContext('2d'), {
+    type: 'doughnut',
+    data: { datasets: [{ data:[0,100], backgroundColor:['#94A3B8','#E2E8F0'], borderWidth:0, cutout:'78%' }] },
+    options: { responsive:false, plugins:{ legend:{ display:false }, tooltip:{ enabled:false } } }
+  });
+
+  cSdppg = new Chart(document.getElementById('sdppgChart').getContext('2d'), {
+    type: 'line',
+    data: { labels:[], datasets:[{ label:'SDPPG', data:[], fill:false, borderColor:'#0057B8', tension:0.3, pointRadius:0, borderWidth:1.8 }] },
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:false } },
+      scales: { x:{ display:false }, y:{ grid:{ color:'rgba(0,0,0,0.04)' }, ticks:{ color:'#94A3B8', font:{ size:9 } } } }
+    }
+  });
+
+  cBA = mkLine('baChart', [{
+    label:'b/a', data:[], fill:true, borderColor:'#D97706',
+    backgroundColor:'rgba(217,119,6,0.07)', tension:0.4, pointRadius:0
+  }], { y: { min:-1.0, max:0.2 } });
+}
+
+/* ─────────────────────────────
+   PIPELINE STATUS INDICATOR
+───────────────────────────── */
+function setPipeStep(idx, state) {
+  const steps = ['ps0','ps1','ps2','ps3','ps4','ps5'];
+  const el = document.getElementById(steps[idx]);
+  if (!el) return;
+  el.className = 'pipe-step ' + state;
+}
+
+async function animatePipeline(connected) {
+  if (!connected) {
+    for (let i = 0; i < 6; i++) setPipeStep(i, 'error');
+    return;
+  }
+  for (let i = 0; i < 6; i++) setPipeStep(i, '');
+  for (let i = 0; i < 6; i++) {
+    setPipeStep(i, 'active');
+    await new Promise(r => setTimeout(r, 120));
+    setPipeStep(i, 'done');
+  }
+}
+
+/* ─────────────────────────────
+   FETCH DARI FIREBASE
+───────────────────────────── */
+async function fetchSensor() {
+  const url = localStorage.getItem('hs_url') || 'https://hydrosense-f5d0a-default-rtdb.asia-southeast1.firebasedatabase.app/sensor.json';
+  document.getElementById('connUrl').textContent = url.replace('https://','').replace(/\/sensor\.json.*/,'');
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) { consecutiveOffline++; return emptyReading(); }
+    const j = await res.json();
+    if (!j || typeof j !== 'object') { consecutiveOffline++; return emptyReading(); }
+    consecutiveOffline = 0;
+
+    const bpm  = safeN(j.bpm);
+    const pi   = safeN(j.pi);
+    const a    = safeN(j.sdppg_a, 1.0);
+    const b    = safeN(j.sdppg_b, 0);
+    const c    = safeN(j.sdppg_c, 0);
+    const d    = safeN(j.sdppg_d, 0);
+    const ba   = safeN(j.sdppg_ba, 0) !== 0 ? safeN(j.sdppg_ba) : (a !== 0 ? b / a : 0);
+
+    // ── Hitung SI dari tinggi badan pengguna jika dtp tersedia
+    const tbM  = currentUser && currentUser.tinggi ? currentUser.tinggi / 100 : 1.70;
+    const dtp  = safeN(j.dtp, 0);
+    let si;
+    if (safeN(j.si, 0) !== 0) {
+      si = safeN(j.si);
+    } else if (dtp > 0) {
+      si = tbM / dtp;  // SI = tinggi (m) / ΔT_P (s) = m/s
+    } else {
+      si = 0;
+    }
+
+    // Simpan detail pemrosesan
+    lastProcDetail = { dtp, si, pi, bpm, ba, a, b, c, d,
+      tbM, rawSI: safeN(j.si,0), fromDtp: dtp > 0 };
+
+    let label = j.knn_result || null;
+    const validLabels = ['Normal','Dehidrasi Ringan','Dehidrasi Sedang','Dehidrasi Berat'];
+    let neighbors = [];
+    if (!label || !validLabels.includes(label)) {
+      const res2 = knn(bpm, si, pi, ba);
+      label = res2.label;
+      neighbors = res2.neighbors;
+    } else {
+      neighbors = knn(bpm, si, pi, ba).neighbors;
+    }
+
+    return { bpm, si, pi, ba, a, b, c, d, dtp, label, fluid: safeN(j.fluid_ml),
+      connected: true, neighbors,
+      time: new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'}) };
+  } catch {
+    consecutiveOffline++;
+    return emptyReading();
+  }
+}
+
+/* ─────────────────────────────
+   OFFLINE HANDLING
+───────────────────────────── */
+function handleOffline() {
+  if (consecutiveOffline >= MAX_OFFLINE && pollTimer) {
+    clearInterval(pollTimer); pollTimer = null;
+    document.getElementById('freezeBanner').classList.add('show');
+    showToast('⛔ Sensor off — polling dihentikan otomatis');
+  }
+}
+
+/* ─────────────────────────────
+   REFRESH
+───────────────────────────── */
+async function refreshData() {
+  if (!pollTimer) {
+    consecutiveOffline = 0;
+    document.getElementById('freezeBanner').classList.remove('show');
+    const iv = parseInt(localStorage.getItem('hs_poll') || '5') * 1000;
+    pollTimer = setInterval(async () => {
+      const d = await fetchSensor();
+      processReading(d);
+      handleOffline();
+    }, iv);
+  }
+  document.getElementById('spin').style.display = 'block';
+  const d = await fetchSensor();
+  document.getElementById('spin').style.display = 'none';
+  processReading(d);
+  handleOffline();
+  showToast(d.connected ? 'Data berhasil diperbarui' : 'Sensor tidak terhubung');
+}
+
+/* ─────────────────────────────
+   PROCESS READING
+───────────────────────────── */
+function processReading(d) {
+  readings.unshift(d);
+  if (readings.length > 50) readings.pop();
+
+  bpmHist.push(d.bpm);
+  if (bpmHist.length > 30) bpmHist.shift();
+
+  baHist.push(safeN(d.ba));
+  if (baHist.length > 30) baHist.shift();
+
+  updateConnStatus(d.connected);
+  updateBeranda(d);
+  updatePemeriksaan();
+  updateSDPPG(d);
+  animatePipeline(d.connected);
+
+  document.getElementById('connTime').textContent = 'Diperbarui: ' + d.time;
+  if (d.connected) saveRiwayat(d);
+}
+
+/* ─────────────────────────────
+   UPDATE CONNECTION STATUS
+───────────────────────────── */
+function updateConnStatus(ok) {
+  const dot = document.getElementById('connDot');
+  const status = document.getElementById('connStatus');
+  const banner = document.getElementById('offlineBanner');
+  if (ok) {
+    dot.className = 'dot online';
+    status.textContent = 'Terhubung';
+    status.style.color = 'var(--green)';
+    banner.classList.remove('show');
+  } else {
+    dot.className = 'dot offline';
+    status.textContent = 'Tidak Terhubung';
+    status.style.color = 'var(--red)';
+    banner.classList.add('show');
+  }
+}
+
+/* ─────────────────────────────
+   UPDATE BERANDA
+───────────────────────────── */
+function updateBeranda(d) {
+  const cfg = getCfg(d.label);
+
+  // Metric cards
+  document.getElementById('vBPM').innerHTML = d.bpm + ' <span>BPM</span>';
+  document.getElementById('vSI').innerHTML  = fmt(d.si, 2) + ' <span>m/s</span>';
+  document.getElementById('vPI').innerHTML  = fmt(d.pi, 2) + ' <span>%</span>';
+  document.getElementById('vBA').textContent = fmt(d.ba, 3);
+
+  // Badges
+  const b = safeN(d.bpm);
+  document.getElementById('bdgBPM').textContent = b===0?'—':b<60?'Bradikardi':b<100?'Normal':'Takikardi';
+  document.getElementById('bdgBPM').className = 'mc-badge iB';
+
+  const si = safeN(d.si);
+  document.getElementById('bdgSI').textContent = si===0?'—':si<=10?'Normal':si<=14?'Meningkat':'Kritis';
+  document.getElementById('bdgSI').className = 'mc-badge iT';
+
+  const pi = safeN(d.pi);
+  document.getElementById('bdgPI').textContent = pi===0?'—':pi>=3?'Normal':pi>=1.5?'Rendah':'Kritis';
+  document.getElementById('bdgPI').className = 'mc-badge iP';
+
+  document.getElementById('bdgBA').textContent = d.label;
+  document.getElementById('bdgBA').className = 'mc-badge ' + (PILL_CLS[d.label] || 'bX');
+
+  // Klasifikasi Banner
+  const kb = document.getElementById('klasBanner');
+  kb.className = 'kbanner ' + cfg.kbCls;
+  document.getElementById('kbMain').textContent = d.label;
+  document.getElementById('kbSub').textContent = cfg.desc +
+    (d.connected ? ` · BPM ${d.bpm} · SI ${fmt(d.si,2)} m/s · PI ${fmt(d.pi,2)}% · b/a ${fmt(d.ba,3)}` : '');
+
+  // Gauge
+  document.getElementById('gaugeMarker').style.left = cfg.gLeft;
+  document.getElementById('gaugeMarker').style.background = cfg.c;
+  document.getElementById('gaugeStatus').textContent = d.label;
+  document.getElementById('gaugeStatus').style.color = cfg.c;
+  document.getElementById('gaugeDesc').textContent = cfg.desc;
+
+  // Cairan (35 ml/kg Kavouras 2002)
+  const berat = currentUser && currentUser.berat ? currentUser.berat : 65;
+  const target = Math.round(berat * 35);
+  const fluid = safeN(d.fluid);
+  const pct = fluid > 0 ? Math.min(Math.round((fluid / target) * 100), 100) : 0;
+  document.getElementById('ringPct').textContent = pct + '%';
+  document.getElementById('fluidTxt').innerHTML = fluid > 0
+    ? `Estimasi: <strong>${fluid.toLocaleString('id-ID')} ml</strong> dari target <strong>${target.toLocaleString('id-ID')} ml</strong>/hari (35 ml/kg·BB, Kavouras 2002).`
+    : `Target cairan: <strong>${target.toLocaleString('id-ID')} ml/hari</strong> (${berat} kg × 35 ml/kg). Data konsumsi belum tersedia.`;
+
+  cRing.data.datasets[0].data = [pct, 100 - pct];
+  cRing.data.datasets[0].backgroundColor[0] = fluid > 0 ? cfg.c : '#94A3B8';
+  cRing.update('none');
+
+  // BPM chart
+  cBpm.data.labels = bpmHist.map(() => '');
+  cBpm.data.datasets[0].data = [...bpmHist];
+  cBpm.update('none');
+
+  // Rekomendasi
+  const recos = RECO[d.label] || RECO['Tidak Terhubung'];
+  document.getElementById('recoList').innerHTML = recos.map((r, i) =>
+    `<div class="reco-item"><div class="reco-num">${i+1}</div><div class="reco-text"><strong>${r.t}:</strong> ${r.d}</div></div>`
+  ).join('');
+}
+
+/* ─────────────────────────────
+   UPDATE PEMERIKSAAN
+───────────────────────────── */
+function updatePemeriksaan() {
+  if (!readings.length) return;
+  const n = readings.length;
+  const avgBpm = Math.round(readings.reduce((a,r) => a + safeN(r.bpm), 0) / n);
+  const avgSI  = (readings.reduce((a,r) => a + safeN(r.si), 0) / n).toFixed(2);
+  const avgPI  = (readings.reduce((a,r) => a + safeN(r.pi), 0) / n).toFixed(2);
+
+  document.getElementById('avgBPM').innerHTML = avgBpm + ' <span>BPM</span>';
+  document.getElementById('avgSI').innerHTML  = avgSI  + ' <span>m/s</span>';
+  document.getElementById('avgPI').innerHTML  = avgPI  + ' <span>%</span>';
+  document.getElementById('totalRec').textContent = n;
+
+  // Klasifikasi rata-rata sesi
+  const cr = readings.filter(r => r.connected);
+  if (cr.length > 0) {
+    const mBpm = Math.round(cr.reduce((a,r)=>a+safeN(r.bpm),0)/cr.length);
+    const mSI  = cr.reduce((a,r)=>a+safeN(r.si),0)/cr.length;
+    const mPI  = cr.reduce((a,r)=>a+safeN(r.pi),0)/cr.length;
+    const mBA  = cr.reduce((a,r)=>a+safeN(r.ba),0)/cr.length;
+    const res  = knn(mBpm, mSI, mPI, mBA);
+    const scfg = getCfg(res.label);
+    document.getElementById('klasSesiBanner').className = 'kbanner ' + scfg.kbCls;
+    document.getElementById('kbSesiMain').textContent = res.label + ' (rata-rata sesi)';
+    document.getElementById('kbSesiSub').textContent =
+      `${cr.length} pengukuran · rata-rata b/a: ${mBA.toFixed(3)} · SI: ${mSI.toFixed(2)} m/s`;
+  }
+
+  const rev = [...readings].reverse();
+  cDetail.data.labels = rev.map(r => r.time);
+  cDetail.data.datasets[0].data = rev.map(r => safeN(r.bpm));
+  cDetail.data.datasets[1].data = rev.map(r => safeN(r.si));
+  cDetail.data.datasets[2].data = rev.map(r => safeN(r.pi));
+  cDetail.update('none');
+
+  document.getElementById('tBody').innerHTML = readings.slice(0,30).map((r, i) => {
+    const cfg = getCfg(r.label);
+    const pc  = PILL_CLS[r.label] || 'bX';
+    return `<tr>
+      <td>${i+1}</td><td>${r.time}</td>
+      <td><strong>${safeN(r.bpm)}</strong></td>
+      <td style="font-family:'JetBrains Mono',monospace">${r.dtp > 0 ? fmt(r.dtp,3) : '—'}</td>
+      <td style="font-family:'JetBrains Mono',monospace">${fmt(r.si,2)}</td>
+      <td style="font-family:'JetBrains Mono',monospace">${fmt(r.pi,2)}</td>
+      <td style="font-weight:700;color:${cfg.c};font-family:'JetBrains Mono',monospace">${fmt(r.ba,3)}</td>
+      <td><span class="pill ${pc}">${r.label}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ─────────────────────────────
+   UPDATE SDPPG
+───────────────────────────── */
+function updateSDPPG(d) {
+  document.getElementById('wA').innerHTML = fmt(d.a,3) + ' <span>a.u.</span>';
+  document.getElementById('wB').innerHTML = fmt(d.b,3) + ' <span>a.u.</span>';
+  document.getElementById('wC').innerHTML = fmt(d.c,3) + ' <span>a.u.</span>';
+  document.getElementById('wD').innerHTML = fmt(d.d,3) + ' <span>a.u.</span>';
+  const baFinal = safeN(d.ba) !== 0 ? d.ba : (safeN(d.a) !== 0 ? safeN(d.b)/safeN(d.a) : 0);
+  document.getElementById('wBA2').textContent = fmt(baFinal, 3);
+
+  // Sinyal SDPPG sintetis berbasis amplitudo a,b,c,d (Takazawa 1998)
+  const N = 120;
+  const ua = safeN(d.a,0.8), ub = safeN(d.b,-0.5), uc = safeN(d.c,0.2), ud = safeN(d.d,-0.1);
+  const sig = [];
+  for (let i = 0; i < N; i++) {
+    const t = i / N;
+    const noise = 0.006 * (Math.random() - 0.5);
+    const s = ua * Math.exp(-Math.pow((t-0.12)/.032,2))
+            + ub * Math.exp(-Math.pow((t-0.22)/.032,2))
+            + uc * Math.exp(-Math.pow((t-0.33)/.032,2))
+            + ud * Math.exp(-Math.pow((t-0.43)/.032,2)) + noise;
+    sig.push(+s.toFixed(4));
+  }
+  cSdppg.data.labels = sig.map((_,i) => i);
+  cSdppg.data.datasets[0].data = sig;
+  cSdppg.update('none');
+
+  cBA.data.labels = baHist.map(() => '');
+  cBA.data.datasets[0].data = [...baHist];
+  cBA.update('none');
+}
+
+/* ─────────────────────────────
+   PIPELINE DETAIL PAGE
+───────────────────────────── */
+function renderPipelineDetail() {
+  if (!currentUser) return;
+  document.getElementById('pfTB').textContent = currentUser.tinggi + ' cm';
+
+  const p = lastProcDetail;
+  if (!p || !p.bpm) return;
+
+  document.getElementById('pfDTP').textContent = p.dtp > 0 ? fmt(p.dtp,3) + ' s' : '(dari field si langsung)';
+  document.getElementById('pfSI').textContent  = fmt(p.si,3) + ' m/s';
+  document.getElementById('pfPI').textContent  = fmt(p.pi,3) + ' %';
+  document.getElementById('pfA').textContent   = fmt(p.a,3) + ' a.u.';
+  document.getElementById('pfB').textContent   = fmt(p.b,3) + ' a.u.';
+  document.getElementById('pfC').textContent   = fmt(p.c,3) + ' a.u.';
+  document.getElementById('pfD').textContent   = fmt(p.d,3) + ' a.u.';
+
+  const r = readings[0];
+  if (r) {
+    document.getElementById('pfMin').textContent = '(dari sinyal PPG terakhir)';
+    document.getElementById('pfMax').textContent = '(dari sinyal PPG terakhir)';
+  }
+
+  // KNN Neighbors
+  if (readings.length > 0 && readings[0].neighbors && readings[0].neighbors.length > 0) {
+    const neigh = readings[0].neighbors;
+    document.getElementById('knnNeighbors').innerHTML = neigh.map((nb, i) => {
+      const cfg = getCfg(nb.l);
+      return `<div class="reco-item">
+        <div class="reco-num" style="background:${cfg.c}20;color:${cfg.c}">${i+1}</div>
+        <div class="reco-text">
+          <strong style="color:${cfg.c}">${nb.l}</strong> · jarak: <span style="font-family:'JetBrains Mono',monospace">${nb.d.toFixed(4)}</span><br>
+          <span style="font-size:10.5px;color:var(--text3)">BPM:${nb.f[0]} · SI:${nb.f[1]} · PI:${nb.f[2]} · b/a:${nb.f[3]}</span>
+        </div>
+      </div>`;
+    }).join('');
+  }
+}
+
+/* ─────────────────────────────
+   RIWAYAT
+───────────────────────────── */
+function getRwKey() { return 'hs_rw_' + (currentUser ? currentUser.email : 'guest'); }
+function getRwData() { try { return JSON.parse(localStorage.getItem(getRwKey()) || '[]'); } catch { return []; } }
+
+function saveRiwayat(d) {
+  const list = getRwData();
+  list.unshift({
+    waktu: new Date().toLocaleString('id-ID'),
+    bpm: d.bpm, si: fmt(d.si,2), pi: fmt(d.pi,2), ba: fmt(d.ba,3), dtp: fmt(d.dtp,3),
+    label: d.label, fluid: d.fluid,
+    nama: currentUser ? currentUser.nama : ''
+  });
+  if (list.length > 100) list.pop();
+  localStorage.setItem(getRwKey(), JSON.stringify(list));
+}
+
+function renderRiwayat() {
+  const list = getRwData();
+  const el = document.getElementById('riwayatList');
+  if (!list.length) {
+    el.innerHTML = '<div style="text-align:center;padding:32px;color:var(--text3)">Belum ada riwayat pemeriksaan tersimpan.</div>';
+    return;
+  }
+  el.innerHTML = list.slice(0,50).map((r, i) => {
+    const cfg = getCfg(r.label);
+    const pc  = PILL_CLS[r.label] || 'bX';
+    return `<div class="riwayat-item">
+      <div class="rw-dot" style="background:${cfg.c}"></div>
+      <div style="flex:1">
+        <div class="rw-time">${r.waktu}</div>
+        <div class="rw-meta">BPM: ${r.bpm} · SI: ${r.si} m/s · PI: ${r.pi}% · b/a: ${r.ba} · ΔT_P: ${r.dtp}s</div>
+        <span class="pill ${pc}" style="margin-top:3px;display:inline-block">${r.label}</span>
+      </div>
+      <span style="font-size:10px;color:var(--text3)">#${i+1}</span>
+    </div>`;
+  }).join('');
+}
+
+function clearRiwayat() {
+  showModal('Hapus Riwayat', 'Semua riwayat pemeriksaan akan dihapus permanen. Lanjutkan?', () => {
+    localStorage.removeItem(getRwKey());
+    renderRiwayat();
+    showToast('Riwayat dihapus');
+  });
+}
+
+/* ─────────────────────────────
+   EXPORT PDF
+───────────────────────────── */
+function exportPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit:'mm', format:'a4' });
+  const now = new Date().toLocaleString('id-ID');
+  const d = readings[0] || emptyReading();
+
+  // Klasifikasi rata-rata sesi
+  const cr = readings.filter(r => r.connected);
+  let avgLabel = 'Belum Ada Data', avgLabelDesc = 'Belum ada pengukuran', mBA = 0;
+  if (cr.length > 0) {
+    const mBpm = Math.round(cr.reduce((a,r)=>a+safeN(r.bpm),0)/cr.length);
+    const mSI  = cr.reduce((a,r)=>a+safeN(r.si),0)/cr.length;
+    const mPI  = cr.reduce((a,r)=>a+safeN(r.pi),0)/cr.length;
+    mBA = cr.reduce((a,r)=>a+safeN(r.ba),0)/cr.length;
+    avgLabel = knn(mBpm, mSI, mPI, mBA).label;
+    avgLabelDesc = `Berdasarkan ${cr.length} pengukuran · rata-rata b/a: ${mBA.toFixed(3)} · SI: ${mSI.toFixed(2)} m/s`;
+  }
+
+  // Header
+  doc.setFillColor(0,87,184); doc.rect(0,0,210,32,'F');
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(15); doc.setFont('helvetica','bold');
+  doc.text('HydroSense — Laporan Pemeriksaan Dehidrasi',14,13);
+  doc.setFontSize(8.5); doc.setFont('helvetica','normal');
+  doc.text('Deteksi Dehidrasi SDPPG (b/a) & K-Nearest Neighbor  |  Dicetak: '+now,14,21);
+  doc.text('Ref: Takazawa (1998), Elgendi (2019), Baek (2020), Kavouras (2002)',14,27);
+
+  let y = 42;
+  doc.setTextColor(20,20,20);
+
+  // Data diri
+  doc.setFontSize(11); doc.setFont('helvetica','bold');
+  doc.text('Data Diri Pasien',14,y); y += 8;
+  const dataDiri = [
+    ['Nama',   currentUser ? currentUser.nama : '-'],
+    ['Email',  currentUser ? currentUser.email : '-'],
+    ['Tinggi', currentUser ? currentUser.tinggi + ' cm (digunakan dalam SI = TB/ΔT_P)' : '-'],
+    ['Berat',  currentUser ? currentUser.berat + ' kg (target cairan = BB × 35 ml/kg)' : '-'],
+    ['Tanggal',new Date().toLocaleDateString('id-ID',{weekday:'long',year:'numeric',month:'long',day:'numeric'})],
+  ];
+  doc.setFontSize(8.5); doc.setFont('helvetica','normal');
+  dataDiri.forEach(([k,v]) => {
+    doc.setFillColor(232,240,251); doc.roundedRect(14,y-3,182,6.5,1,1,'F');
+    doc.setFont('helvetica','bold'); doc.text(k+':',17,y+0.5);
+    doc.setFont('helvetica','normal'); doc.text(String(v),65,y+0.5);
+    y += 7.5;
+  }); y += 5;
+
+  // Klasifikasi akhir
+  doc.setFontSize(11); doc.setFont('helvetica','bold');
+  doc.text('Klasifikasi Akhir Pemeriksaan',14,y); y += 8;
+  const kColors = {'Normal':[220,252,231],'Dehidrasi Ringan':[254,243,199],'Dehidrasi Sedang':[255,237,213],'Dehidrasi Berat':[254,226,226]};
+  const kFill = kColors[avgLabel] || [241,245,249];
+  doc.setFillColor(...kFill); doc.roundedRect(14,y-3,182,15,2,2,'F');
+  doc.setFontSize(13); doc.setFont('helvetica','bold'); doc.text('Klasifikasi: '+avgLabel,17,y+4);
+  doc.setFontSize(8.5); doc.setFont('helvetica','normal'); doc.text(avgLabelDesc,17,y+10);
+  y += 22;
+
+  // Data terkini
+  doc.setFontSize(11); doc.setFont('helvetica','bold');
+  doc.text('Data Pengukuran Terkini',14,y); y += 8;
+  const fields = [
+    ['Detak Jantung',''+safeN(d.bpm)+' BPM'],
+    ['ΔT_P (jarak puncak sistol)', d.dtp > 0 ? fmt(d.dtp,3)+' s' : '—'],
+    ['Stiffness Index (SI)',       fmt(d.si,3)+' m/s (TB='+((currentUser&&currentUser.tinggi)||170)+'cm)'],
+    ['Perfusion Index (PI)',       fmt(d.pi,3)+' %'],
+    ['SDPPG Rasio b/a',           fmt(d.ba,3)],
+    ['Amplitudo a/b/c/d',         `${fmt(d.a,3)} / ${fmt(d.b,3)} / ${fmt(d.c,3)} / ${fmt(d.d,3)}`],
+    ['Klasifikasi KNN Terkini',   d.label || '-'],
+    ['Estimasi Cairan',           safeN(d.fluid)>0 ? safeN(d.fluid).toLocaleString('id-ID')+' ml' : '—'],
+  ];
+  doc.setFontSize(8.5);
+  fields.forEach(([k,v]) => {
+    doc.setFillColor(244,247,251); doc.roundedRect(14,y-3,182,6.5,1,1,'F');
+    doc.setFont('helvetica','bold'); doc.text(k+':',17,y+0.5);
+    doc.setFont('helvetica','normal'); doc.text(String(v),82,y+0.5);
+    y += 7.5;
+  }); y += 5;
+
+  // Tabel riwayat
+  if (y < 200 && readings.length > 0) {
+    doc.setFontSize(11); doc.setFont('helvetica','bold');
+    doc.text('Riwayat '+Math.min(readings.length,12)+' Pengukuran Terakhir',14,y); y += 5;
+    const hdr = ['#','Waktu','BPM','ΔT_P(s)','SI(m/s)','PI(%)','b/a','Klasifikasi'];
+    const cw  = [8,28,14,18,16,12,18,52];
+    doc.setFillColor(0,87,184); doc.rect(14,y,182,7,'F');
+    doc.setTextColor(255,255,255); doc.setFontSize(7.5); doc.setFont('helvetica','bold');
+    let x = 14;
+    hdr.forEach((h,i) => { doc.text(h,x+2,y+5); x += cw[i]; });
+    y += 9;
+    doc.setTextColor(20,20,20); doc.setFont('helvetica','normal');
+    readings.slice(0,12).forEach((r, i) => {
+      if (i%2===0) { doc.setFillColor(244,247,251); doc.rect(14,y-3.5,182,6.5,'F'); }
+      x = 14;
+      [i+1, r.time, safeN(r.bpm), r.dtp>0?fmt(r.dtp,3):'—', fmt(r.si,2), fmt(r.pi,2), fmt(r.ba,3), r.label]
+        .forEach((v,j) => { doc.text(String(v),x+2,y+0.5); x += cw[j]; });
+      y += 6.5;
+    });
+  }
+
+  // Footer
+  doc.setFontSize(7); doc.setTextColor(160,160,160);
+  doc.text('HydroSense | Deteksi Dehidrasi MAX30105 + SDPPG (b/a) + KNN | SI = TB(m)/ΔT_P(s)',14,281);
+  doc.text('Ref: Takazawa (1998). Elgendi (2019). Baek (2020). Kavouras (2002). Sawka (2007). ACSM (2007).',14,286);
+  doc.text('Dokumen dihasilkan otomatis. Bukan pengganti diagnosis medis profesional.',14,291);
+
+  const nm = currentUser ? currentUser.nama.replace(/\s/g,'_') : 'HydroSense';
+  doc.save(`${nm}_Laporan_${Date.now()}.pdf`);
+  showToast('PDF berhasil diekspor');
+}
+
+/* ─────────────────────────────
+   CONFIG
+───────────────────────────── */
+function saveConfig() {
+  const url  = document.getElementById('cfgUrl').value.trim();
+  const poll = document.getElementById('cfgPoll').value;
+  if (!url) { showToast('URL tidak boleh kosong'); return; }
+  localStorage.setItem('hs_url', url);
+  localStorage.setItem('hs_poll', poll);
+  clearInterval(pollTimer); consecutiveOffline = 0;
+  document.getElementById('freezeBanner').classList.remove('show');
+  const iv = parseInt(poll) * 1000;
+  document.getElementById('chipPoll').textContent = poll;
+  pollTimer = setInterval(async () => {
+    const d = await fetchSensor();
+    processReading(d);
+    handleOffline();
+  }, iv);
+  showToast('Konfigurasi tersimpan & polling diperbarui');
+}
+
+/* ─────────────────────────────
+   TOAST & MODAL
+───────────────────────────── */
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+function showModal(title, desc, onOk) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalDesc').textContent  = desc;
+  document.getElementById('modalOk').onclick = () => { closeModal(); onOk(); };
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+function closeModal() { document.getElementById('modalOverlay').classList.remove('show'); }
+
+/* ─────────────────────────────
+   INIT
+───────────────────────────── */
+function initApp() {
+  const d = new Date();
+  document.getElementById('pgDate').textContent = d.toLocaleDateString('id-ID',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+  const savedUrl  = localStorage.getItem('hs_url');
+  const savedPoll = localStorage.getItem('hs_poll');
+  if (savedUrl)  document.getElementById('cfgUrl').value = savedUrl;
+  if (savedPoll) document.getElementById('cfgPoll').value = savedPoll;
+  document.getElementById('chipPoll').textContent = savedPoll || '5';
+
+  initCharts();
+  refreshData();
+  const iv = parseInt(savedPoll || '5') * 1000;
+  pollTimer = setInterval(async () => {
+    const d2 = await fetchSensor();
+    processReading(d2);
+    handleOffline();
+  }, iv);
+}
+</script>
+</body>
+</html>
